@@ -42,7 +42,7 @@ export function AnimatedBox({ items, vibe, totalPrice }: AnimatedBoxProps) {
           <span className="text-xs font-black font-display text-ink z-10">
             {isOpen ? "LID: OPEN" : "LID: SEALED"}
           </span>
-          <span className="text-base z-10">{currentVibe.emoji}</span>
+          <span className="text-xs font-semibold z-10">{currentVibe.name}</span>
         </motion.div>
 
         {/* Box Body */}
@@ -107,8 +107,8 @@ export function AnimatedBox({ items, vibe, totalPrice }: AnimatedBoxProps) {
 
             {/* Gen Z Box Stickers */}
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[9px] font-black font-display px-2 py-0.5 rounded-btn bg-accent text-on-accent border-width-theme border-line sticker-shadow -rotate-3 inline-block">
-                FRAGILE AF 📦
+              <span className="text-[9px] font-semibold px-2 py-0.5 rounded-full border border-[var(--hairline)] bg-accent text-on-accent">
+                Handle with care
               </span>
               <span className="text-[9px] font-black font-display px-2 py-0.5 rounded-btn bg-accent text-on-accent border-width-theme border-line sticker-shadow rotate-2 inline-block">
                 #{vibe.toUpperCase()}

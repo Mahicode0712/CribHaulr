@@ -6,21 +6,21 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const baseStyles =
-  "inline-flex items-center justify-center font-display font-bold border-theme rounded-btn select-none cursor-pointer transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center font-body font-semibold border rounded-[var(--radius-md)] select-none cursor-pointer transition-[transform,box-shadow,background-color] duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed";
 
 const variantStyles = {
   primary:
-    "bg-primary text-on-primary sticker-shadow hover:bg-secondary hover:text-on-secondary",
+    "bg-primary text-on-primary border-[var(--hairline-strong)] shadow-[var(--shadow-sm)] hover:bg-secondary hover:text-on-secondary",
   secondary:
-    "bg-secondary text-on-secondary sticker-shadow hover:bg-surface hover:text-ink",
+    "bg-surface text-ink border-[var(--hairline)] shadow-[var(--shadow-sm)] hover:bg-secondary hover:text-on-secondary",
   vibe:
-    "bg-accent text-on-accent sticker-shadow",
+    "bg-accent text-on-accent border-[var(--hairline)] shadow-[var(--shadow-sm)]",
   outline:
-    "bg-transparent text-ink border-theme sticker-shadow hover:bg-secondary hover:text-on-secondary",
+    "bg-transparent text-ink border-[var(--hairline-strong)] shadow-none hover:bg-surface",
   ghost:
-    "bg-transparent text-ink border-theme sticker-shadow hover:bg-secondary hover:text-on-secondary",
+    "bg-transparent text-ink border-transparent shadow-none hover:bg-surface",
   danger:
-    "bg-primary text-on-primary border-theme sticker-shadow hover:bg-secondary hover:text-on-secondary",
+    "bg-primary text-on-primary border-[var(--hairline-strong)] shadow-[var(--shadow-sm)] hover:bg-secondary hover:text-on-secondary",
 };
 
 const sizeStyles = {
@@ -60,7 +60,7 @@ export function ButtonLink({
         baseStyles,
         variantStyles[variant],
         sizeStyles[size],
-        "transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5",
+        "shadow-[var(--shadow-sm)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]",
         className
       )}
     />
@@ -83,8 +83,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <motion.button
         ref={ref}
-        whileTap={{ scale: disabled || isLoading ? 1 : 0.96, y: disabled ? 0 : 2, x: disabled ? 0 : 2 }}
-        whileHover={{ y: disabled ? 0 : -1, x: disabled ? 0 : -1 }}
+        whileTap={{ scale: disabled || isLoading ? 1 : 0.98 }}
+        whileHover={{ y: disabled ? 0 : -1 }}
         transition={{ type: "spring", stiffness: 450, damping: 25 }}
         disabled={disabled || isLoading}
         className={cn(baseStyles, variantStyles[variant], sizeStyles[size], className)}

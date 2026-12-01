@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Sparkles, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import { Stepper } from "@/components/ui/Stepper";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { StepSpaceBudget } from "@/components/builder/StepSpaceBudget";
@@ -10,6 +10,7 @@ import { StepVibePicker } from "@/components/builder/StepVibePicker";
 import { StepStarterBox } from "@/components/builder/StepStarterBox";
 import { StepCustomiser } from "@/components/builder/StepCustomiser";
 import { LiveRoomScene } from "@/components/preview/LiveRoomScene";
+import { ProgressRing } from "@/components/ui/ProgressRing";
 import { hydrateHaulStore, useHaulStore } from "@/lib/store";
 import { useTheme } from "@/context/ThemeContext";
 import { formatINR } from "@/lib/utils";
@@ -17,344 +18,223 @@ import { PRODUCTS } from "@/data/products";
 import { VIBE_LIST } from "@/data/vibes";
 import type { BudgetTier, SpaceType } from "@/types";
 
-const BUILDER_STEPS = [
-  { id: "space-budget", label: "Space & Budget", sublabel: "Desk / Bed & Tier" },
-  { id: "vibe", label: "Room Vibe", sublabel: "5 Themes" },
-  { id: "starter-box", label: "Starter Haul", sublabel: "Auto-Generated" },
-  { id: "customise", label: "Customise", sublabel: "Swap & Score" },
-  { id: "preview", label: "Live Scene", sublabel: "Scene & Share" },
+const STEPS = [
+  { id: "space", label: "Space", sublabel: "Choose" },
+  { id: "budget", label: "Budget", sublabel: "Set range" },
+  { id: "vibe", label: "Vibe", sublabel: "Pick mood" },
+  { id: "items", label: "Items", sublabel: "Curate" },
+  { id: "review", label: "Review", sublabel: "Finish" },
 ];
 
 export default function BuilderPage() {
   const { setVibe } = useTheme();
-  const hasAppliedSharedBox = useRef(false);
-  const {
-    space,
-    budgetTier,
-    vibe,
-    items,
-    builderStep,
-    setSpace,
-    setBudgetTier,
-    setBuilderStep,
-    replaceItems,
-    addItem,
-    removeItem,
-    swapItem,
-    generateStarterBox,
-    getTotalPrice,
-    getVibeScore,
-  } = useHaulStore();
-
-  const [isGenerating, setIsGenerating] = useState(false);
+  const appliedShared = useRef(false);
+  const store = useHaulStore();
+  const [generating, setGenerating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (hasAppliedSharedBox.current) return;
-
+    if (appliedShared.current) return;
     const params = new URLSearchParams(window.location.search);
     if (!params.has("items")) return;
-
     let active = true;
     void hydrateHaulStore().then(() => {
-      if (!active || hasAppliedSharedBox.current) return;
-      hasAppliedSharedBox.current = true;
-
-      const sharedSpace = params.get("space");
-      const sharedTier = Number(params.get("tier"));
-      const sharedVibe = params.get("vibe");
-      const validSpace: SpaceType | undefined =
-        sharedSpace === "desk" || sharedSpace === "bed" || sharedSpace === "room"
-          ? sharedSpace
-          : undefined;
-      const validTier: BudgetTier | undefined =
-        sharedTier === 499 || sharedTier === 999 || sharedTier === 1999
-          ? sharedTier
-          : undefined;
-      const validVibe = VIBE_LIST.find(
-        (candidate) => candidate.id === sharedVibe
-      )?.id;
-      const sharedItems = (params.get("items") ?? "")
-        .split(",")
-        .map((id) => PRODUCTS.find((product) => product.id === id))
-        .filter((product) => product !== undefined);
-
-      if (validSpace) setSpace(validSpace);
-      if (validTier) setBudgetTier(validTier);
-      if (validVibe) {
-        setVibe(validVibe);
-      }
-      replaceItems(sharedItems);
-      setBuilderStep(3);
+      if (!active || appliedShared.current) return;
+      appliedShared.current = true;
+      const space = params.get("space");
+      const tier = Number(params.get("tier"));
+      const vibe = params.get("vibe");
+      if (space === "desk" || space === "bed" || space === "room") store.setSpace(space);
+      if (tier === 499 || tier === 999 || tier === 1999) store.setBudgetTier(tier as BudgetTier);
+      const validVibe = VIBE_LIST.find((item) => item.id === vibe)?.id;
+      if (validVibe) setVibe(validVibe);
+      const sharedItems = (params.get("items") ?? "").split(",").map((id) => PRODUCTS.find((item) => item.id === id)).filter((item) => item !== undefined);
+      store.replaceItems(sharedItems);
+      store.setBuilderStep(3);
     });
-
-    return () => {
-      active = false;
-    };
-  }, [
-    replaceItems,
-    setBuilderStep,
-    setBudgetTier,
-    setSpace,
-    setVibe,
-  ]);
-
-  const handleSelectVibe = (newVibe: typeof vibe) => {
-    setVibe(newVibe);
-  };
+    return () => { active = false; };
+  }, [setVibe, store]);
 
   const generateStarter = async () => {
-    setIsGenerating(true);
+    setGenerating(true);
     setGenerationError(null);
     try {
-      await generateStarterBox();
+      await store.generateStarterBox();
     } catch (cause) {
-      setGenerationError(
-        cause instanceof Error
-          ? cause.message
-          : "The starter haul could not be generated."
-      );
+      setGenerationError(cause instanceof Error ? cause.message : "The starter haul could not be generated.");
     } finally {
-      setIsGenerating(false);
+      setGenerating(false);
     }
   };
 
-  const handleAdvanceToStarterBox = async () => {
-    setBuilderStep(2);
+  const advanceToStarter = async () => {
+    store.setBuilderStep(2);
     await generateStarter();
   };
 
-  const totalPrice = getTotalPrice();
-  const vibeScore = getVibeScore();
+  const total = store.getTotalPrice();
+  const score = store.getVibeScore();
+
+  const progressIndex =
+    store.builderStep === 0 ? 0 :
+    store.builderStep === 1 ? 2 :
+    store.builderStep === 2 ? 3 :
+    store.builderStep === 3 ? 3 :
+    4;
 
   return (
-    <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 pb-32">
-      {/* Top Breadcrumb & Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-width-theme border-line/30 pb-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Link
-              href="/"
-              className="text-xs font-bold text-muted hover:text-ink flex items-center gap-1"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back Home</span>
+    <div className="mx-auto min-h-[calc(100vh-64px)] w-full max-w-[1536px]">
+      <header className="sticky top-16 z-30 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1536px] items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href="/" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--hairline)]">
+              <ArrowLeft className="h-4 w-4" />
             </Link>
-            <span className="text-muted">•</span>
-            <span className="text-xs font-bold text-ink uppercase tracking-wider">
-              Haul Architect v1.0
-            </span>
-          </div>
-
-          <h1 className="text-2xl sm:text-4xl font-black font-display text-ink tracking-tight">
-            Build-Your-Own Hostel Haul
-          </h1>
-        </div>
-
-        {/* Live Mini Score Badge */}
-        <div className="flex items-center gap-3">
-          <div className="text-right hidden sm:block">
-            <span className="text-[10px] font-black uppercase tracking-wider text-muted block">
-              Live Total
-            </span>
-            <div className="flex items-center gap-1.5">
-              <span className="text-base font-black font-display text-ink">
-                {formatINR(totalPrice)}
-              </span>
-              <span className="text-xs text-muted">
-                / {formatINR(budgetTier)}
-              </span>
+            <div className="min-w-0">
+              <p className="text-xs text-muted">Your box</p>
+              <p className="truncate text-sm font-semibold tabular-nums">{formatINR(total)} / {formatINR(store.budgetTier)}</p>
             </div>
           </div>
+          <div className="hidden flex-1 md:block">
+            <Stepper steps={STEPS} currentStepIndex={progressIndex} onStepClick={(index) => {
+              if (index <= 1) store.setBuilderStep(index === 1 ? 0 : 0);
+              if (index === 2) store.setBuilderStep(1);
+              if (index === 3) store.setBuilderStep(store.items.length ? 3 : 2);
+              if (index === 4) store.setBuilderStep(4);
+            }} />
+          </div>
+          <div className="flex items-center gap-2">
+            <ProgressRing value={score.score} size={52} label="Vibe score" />
+            <ButtonLink href="/checkout" size="sm" className="hidden sm:inline-flex">Checkout</ButtonLink>
+          </div>
+        </div>
+      </header>
 
-          <div className="px-3.5 py-1.5 rounded-card bg-accent text-on-accent border-width-theme border-line sticker-shadow flex items-center gap-2">
-            <span className="text-base">✨</span>
+      <div className="grid lg:h-[calc(100vh-128px)] lg:grid-cols-[44%_56%]">
+        <section className="overflow-y-auto px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
+          <details className="mb-6 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-surface p-3 lg:hidden">
+            <summary className="min-h-11 cursor-pointer list-none px-2 text-sm font-semibold">
+              Live room · {store.items.length} items · {formatINR(total)}
+            </summary>
+            <div className="mt-3">
+              <LiveRoomScene
+                items={store.items}
+                space={store.space}
+                vibe={store.vibe}
+                totalPrice={total}
+                vibeScore={score.score}
+                onSelectSpace={(space: SpaceType) => store.setSpace(space)}
+                onRemoveItem={store.removeItem}
+              />
+            </div>
+          </details>
+          {store.builderStep === 0 && (
+            <StepSpaceBudget
+              space={store.space}
+              budgetTier={store.budgetTier}
+              onSelectSpace={(space: SpaceType) => store.setSpace(space)}
+              onSelectBudget={(tier: BudgetTier) => store.setBudgetTier(tier)}
+            />
+          )}
+          {store.builderStep === 1 && (
+            <StepVibePicker selectedVibe={store.vibe} onSelectVibe={(vibe) => setVibe(vibe)} />
+          )}
+          {store.builderStep === 2 && (
+            <StepStarterBox
+              items={store.items}
+              vibe={store.vibe}
+              budgetTier={store.budgetTier}
+              totalPrice={total}
+              vibeScore={score}
+              isGenerating={generating}
+              generationError={generationError}
+              onRegenerate={generateStarter}
+              onProceed={() => store.setBuilderStep(3)}
+            />
+          )}
+          {store.builderStep === 3 && (
+            <StepCustomiser
+              items={store.items}
+              vibe={store.vibe}
+              budgetTier={store.budgetTier}
+              totalPrice={total}
+              vibeScore={score}
+              onAddItem={store.addItem}
+              onRemoveItem={store.removeItem}
+              onSwapItem={store.swapItem}
+            />
+          )}
+          {store.builderStep === 4 && (
+            <div className="space-y-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Review</p>
+              <h1 className="font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.02]">Everything in one place.</h1>
+              <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+                {store.items.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-4 py-4">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{item.name}</p>
+                      <p className="mt-1 text-xs text-muted">{item.category}</p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{formatINR(item.price)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between rounded-[var(--radius-lg)] border border-[var(--hairline)] p-4">
+                <div>
+                  <p className="text-xs text-muted">Vibe score</p>
+                  <p className="mt-1 text-lg font-semibold">{score.score}/100</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted">Total</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums">{formatINR(total)}</p>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <ButtonLink href="/share" variant="secondary" className="flex-1">Share</ButtonLink>
+                <ButtonLink href="/checkout" className="flex-1">Checkout</ButtonLink>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-8 flex items-center justify-between gap-3 border-t border-[var(--hairline)] pt-5">
+            <Button
+              variant="ghost"
+              disabled={store.builderStep === 0}
+              onClick={() => store.setBuilderStep(Math.max(0, store.builderStep - 1))}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" /> Back
+            </Button>
+            {store.builderStep === 0 && <Button onClick={() => store.setBuilderStep(1)}>Choose vibe <ArrowRight className="ml-2 h-4 w-4" /></Button>}
+            {store.builderStep === 1 && <Button disabled={generating} onClick={advanceToStarter}><Sparkles className="mr-2 h-4 w-4" />Generate box</Button>}
+            {store.builderStep === 2 && <Button onClick={() => store.setBuilderStep(3)}>Customise <ArrowRight className="ml-2 h-4 w-4" /></Button>}
+            {store.builderStep === 3 && <Button onClick={() => store.setBuilderStep(4)}>Review <ArrowRight className="ml-2 h-4 w-4" /></Button>}
+            {store.builderStep === 4 && <ButtonLink href="/checkout">Checkout <ArrowRight className="ml-2 h-4 w-4" /></ButtonLink>}
+          </div>
+        </section>
+
+        <aside className="relative hidden min-h-[620px] border-l border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_72%,var(--bg))] p-5 lg:block lg:p-8">
+          <div className="mb-4 flex items-center justify-between">
             <div>
-              <span className="text-[9px] font-black uppercase tracking-wider block leading-none">
-                Vibe Score
-              </span>
-              <span className="text-xs font-black font-display">
-                {vibeScore.score} / 100
-              </span>
+              <p className="text-xs text-muted">Live feedback</p>
+              <p className="mt-1 text-sm font-semibold">{store.items.length} items packed</p>
+            </div>
+            <div className="flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-surface px-3 py-2 text-xs">
+              <Check className="h-3.5 w-3.5" />
+              <span className="tabular-nums">{formatINR(store.budgetTier - total)} left</span>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Stepper Navigation */}
-      <div className="bg-surface border-width-theme border-line rounded-card p-4 sm:p-6 sticker-shadow">
-        <Stepper
-          steps={BUILDER_STEPS}
-          currentStepIndex={builderStep}
-          onStepClick={(idx) => setBuilderStep(idx)}
-        />
-      </div>
-
-      {/* Active Step Content */}
-      <div className="min-h-[450px]">
-        {builderStep === 0 && (
-          <StepSpaceBudget
-            space={space}
-            budgetTier={budgetTier}
-            onSelectSpace={(s) => setSpace(s)}
-            onSelectBudget={(b) => setBudgetTier(b)}
-          />
-        )}
-
-        {builderStep === 1 && (
-          <StepVibePicker
-            selectedVibe={vibe}
-            onSelectVibe={handleSelectVibe}
-          />
-        )}
-
-        {builderStep === 2 && (
-          <StepStarterBox
-            items={items}
-            vibe={vibe}
-            budgetTier={budgetTier}
-            totalPrice={totalPrice}
-            vibeScore={vibeScore}
-            isGenerating={isGenerating}
-            generationError={generationError}
-            onRegenerate={generateStarter}
-            onProceed={() => setBuilderStep(3)}
-          />
-        )}
-
-        {builderStep === 3 && (
-          <StepCustomiser
-            items={items}
-            vibe={vibe}
-            budgetTier={budgetTier}
-            totalPrice={totalPrice}
-            vibeScore={vibeScore}
-            onAddItem={addItem}
-            onRemoveItem={removeItem}
-            onSwapItem={swapItem}
-          />
-        )}
-
-        {builderStep === 4 && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-width-theme border-line/30 pb-4">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black font-display text-ink">
-                  Step 5: Live Scene & Box Preview
-                </h2>
-                <p className="text-xs sm:text-sm text-muted font-medium">
-                  Toggle between the mock {space.toUpperCase()} scene and the 3D packing box.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <ButtonLink href="/share" variant="secondary" size="sm" className="gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-accent" />
-                  <span>Story Card</span>
-                </ButtonLink>
-
-                <ButtonLink href="/checkout" variant="primary" size="sm" className="gap-1.5">
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>Checkout</span>
-                </ButtonLink>
-              </div>
-            </div>
-
+          <div className="sticky top-36">
             <LiveRoomScene
-              items={items}
-              space={space}
-              vibe={vibe}
-              totalPrice={totalPrice}
-              vibeScore={vibeScore.score}
-              onSelectSpace={(s) => setSpace(s)}
-              onRemoveItem={removeItem}
+              items={store.items}
+              space={store.space}
+              vibe={store.vibe}
+              totalPrice={total}
+              vibeScore={score.score}
+              onSelectSpace={(space: SpaceType) => store.setSpace(space)}
+              onRemoveItem={store.removeItem}
             />
           </div>
-        )}
-      </div>
-
-      {/* Navigation Footer Controls */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 backdrop-blur-md bg-bg/90 border-t-width-theme border-line p-4 sm:p-5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <Button
-            variant="outline"
-            size="md"
-            disabled={builderStep === 0}
-            onClick={() => setBuilderStep(Math.max(0, builderStep - 1))}
-            className="gap-2"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Back</span>
-          </Button>
-
-          {/* Center Summary Indicator */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold font-display text-muted">
-              Step {builderStep + 1} of {BUILDER_STEPS.length}
-            </span>
-            <span className="text-xs font-black text-ink">
-              • {formatINR(totalPrice)}
-            </span>
-          </div>
-
-          {/* Forward Action Button */}
-          {builderStep === 0 && (
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => setBuilderStep(1)}
-              className="gap-2"
-            >
-              <span>Next: Choose Vibe</span>
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          )}
-
-          {builderStep === 1 && (
-            <Button
-              variant="primary"
-              size="md"
-              disabled={isGenerating}
-              onClick={handleAdvanceToStarterBox}
-              className="gap-2"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Generate Starter Haul</span>
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          )}
-
-          {builderStep === 2 && (
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => setBuilderStep(3)}
-              className="gap-2"
-            >
-              <span>Customise Items</span>
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          )}
-
-          {builderStep === 3 && (
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => setBuilderStep(4)}
-              className="gap-2"
-            >
-              <span>Preview Room Scene</span>
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          )}
-
-          {builderStep === 4 && (
-            <ButtonLink href="/checkout" variant="primary" size="md" className="gap-2">
-              <span>Checkout Now</span>
-              <ArrowRight className="w-4 h-4" />
-            </ButtonLink>
-          )}
-        </div>
+        </aside>
       </div>
     </div>
   );

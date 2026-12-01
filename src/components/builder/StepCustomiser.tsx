@@ -6,11 +6,6 @@ import {
   RefreshCw,
   Plus,
   AlertTriangle,
-  Sparkles,
-  CheckCircle2,
-  TrendingUp,
-  ShoppingBag,
-  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -19,7 +14,7 @@ import { Sticker } from "@/components/ui/Sticker";
 import { Modal } from "@/components/ui/Modal";
 import { ProductImage } from "@/components/ui/ProductImage";
 import { Product, ProductCategory, BudgetTier, VibeScoreResult } from "@/types";
-import { VibeId, VIBES } from "@/data/vibes";
+import { VibeId } from "@/data/vibes";
 import { PRODUCTS } from "@/data/products";
 import { formatINR } from "@/lib/utils";
 
@@ -34,12 +29,12 @@ interface StepCustomiserProps {
   onSwapItem: (oldItemId: string, newItem: Product) => void;
 }
 
-const CATEGORY_NAMES: Record<ProductCategory, { label: string; emoji: string }> = {
-  decor: { label: "Decor", emoji: "✨" },
-  desk: { label: "Desk & Study", emoji: "💻" },
-  comfort: { label: "Comfort", emoji: "☁️" },
-  utility: { label: "Utility", emoji: "🔌" },
-  fun: { label: "Snacks & Fun", emoji: "🍜" },
+const CATEGORY_NAMES: Record<ProductCategory, { label: string }> = {
+  decor: { label: "Decor" },
+  desk: { label: "Desk & Study" },
+  comfort: { label: "Comfort" },
+  utility: { label: "Utility" },
+  fun: { label: "Snacks & Fun" },
 };
 
 export function StepCustomiser({
@@ -148,7 +143,7 @@ export function StepCustomiser({
               Live Vibe Meter
             </span>
             <Sticker color="vibe" tilt="none">
-              🎯 {vibeScore.score} / 100
+              {vibeScore.score} / 100
             </Sticker>
           </div>
 
@@ -169,10 +164,10 @@ export function StepCustomiser({
               </h4>
               <div className="flex flex-wrap gap-1 pt-1">
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-btn bg-secondary border-width-theme border-line/20">
-                  ⚡ Match: {vibeScore.vibeMatchPoints}/70
+                  Match: {vibeScore.vibeMatchPoints}/70
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-btn bg-secondary border-width-theme border-line/20">
-                  🌈 Diversity: +{vibeScore.categoryBonus}
+                  Diversity: +{vibeScore.categoryBonus}
                 </span>
               </div>
             </div>
@@ -196,7 +191,7 @@ export function StepCustomiser({
                         : "bg-secondary text-on-secondary border-line/40 opacity-40"
                     }`}
                   >
-                    {CATEGORY_NAMES[cat].emoji}
+                    {CATEGORY_NAMES[cat].label.slice(0, 1)}
                   </span>
                 );
               })}
@@ -230,7 +225,7 @@ export function StepCustomiser({
 
         {items.length === 0 ? (
           <div className="text-center py-12 border-width-theme border-dashed border-line/50 rounded-card p-6 space-y-3">
-            <span className="text-4xl">📦</span>
+            <span className="text-sm font-semibold">Empty</span>
             <h4 className="font-display font-bold text-base">Your box is currently empty</h4>
             <p className="text-xs text-muted">
               Add at least 3-4 items to unlock your live Vibe Score and preview the scene.
@@ -258,6 +253,7 @@ export function StepCustomiser({
                       <ProductImage
                         category={item.category}
                         name={item.name}
+                        image={item.image}
                         sprite={item.sprite}
                       />
                     </div>
@@ -265,7 +261,7 @@ export function StepCustomiser({
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-1.5">
                         <span className="text-[9px] font-black uppercase tracking-wider text-ink">
-                          {CATEGORY_NAMES[item.category].emoji} {CATEGORY_NAMES[item.category].label}
+                          {CATEGORY_NAMES[item.category].label}
                         </span>
                         {matchesVibe ? (
                           <span className="text-on-secondary bg-secondary px-1.5 py-0.2 rounded-btn">
@@ -353,6 +349,7 @@ export function StepCustomiser({
                         <ProductImage
                           category={cand.category}
                           name={cand.name}
+                          image={cand.image}
                           sprite={cand.sprite}
                         />
                       </div>
@@ -385,7 +382,7 @@ export function StepCustomiser({
 
                     <div className="mt-3 pt-2 border-t border-line/20 flex items-center justify-between">
                       <span className="text-[9px] font-bold text-muted">
-                        {matchesVibe ? "✨ Vibe Match" : "Standard"}
+                        {matchesVibe ? "Vibe match" : "Standard"}
                       </span>
                       <span className="text-xs font-black text-ink">
                         Select Swap &rarr;
@@ -430,7 +427,7 @@ export function StepCustomiser({
                     : "bg-secondary border-line/40"
                 }`}
               >
-                {CATEGORY_NAMES[cat].emoji} {CATEGORY_NAMES[cat].label}
+                {CATEGORY_NAMES[cat].label}
               </button>
             ))}
           </div>
@@ -447,7 +444,7 @@ export function StepCustomiser({
                 >
                   <div className="space-y-2">
                     <div className="h-28 rounded-btn border-width-theme border-line overflow-hidden">
-                      <ProductImage category={p.category} name={p.name} sprite={p.sprite} />
+                      <ProductImage category={p.category} name={p.name} image={p.image} sprite={p.sprite} />
                     </div>
 
                     <div>
@@ -457,7 +454,7 @@ export function StepCustomiser({
                         </span>
                         {matchesVibe && (
                           <span className="text-[9px] font-bold text-on-secondary bg-secondary px-1 py-0.2 rounded">
-                            ✨ Vibe
+                            Vibe
                           </span>
                         )}
                       </div>

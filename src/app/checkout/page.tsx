@@ -1,755 +1,542 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import confetti from "canvas-confetti";
-import {
-  ArrowLeft,
-  Check,
-  ShieldCheck,
-  QrCode,
-  Smartphone,
-  CreditCard,
-  Truck,
-  Users,
-  Copy,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Sticker } from "@/components/ui/Sticker";
-import { Modal } from "@/components/ui/Modal";
+import { Check, Copy, CreditCard, QrCode, Smartphone, Trash2, Truck } from "lucide-react";
 import { useHaulStore } from "@/lib/store";
+import { useAuth } from "@/context/AuthContext";
+import { api } from "@/lib/api";
+import { recordGuestToken } from "@/lib/supabase";
 import { formatINR } from "@/lib/utils";
-import { getThemeConfettiColors } from "@/lib/theme";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Badge } from "@/components/ui/Badge";
+import { Modal } from "@/components/ui/Modal";
+import type { CheckoutQuoteRead, ShippingCheckRead } from "@/types/api.generated";
 
-type PaymentMethod = "upi-apps" | "upi-qr" | "card" | "cod";
+type PaymentMethod = "upi" | "qr" | "card" | "cod";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 export default function CheckoutPage() {
-  const {
-    items,
-    vibe,
-    space,
-    budgetTier,
-    removeItem,
-    clearBox,
-    roommateCode,
-    roommateModeEnabled,
-    toggleRoommateMode,
-    getTotalPrice,
-  } = useHaulStore();
-
-  const totalPrice = getTotalPrice();
-
-  // Form State
-  const [formData, setFormData] = useState({
-    fullName: "",
+  const store = useHaulStore();
+  const { isAuthenticated, profile, session } = useAuth();
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
     phone: "",
     college: "",
-    hostelBlock: "",
-    roomNumber: "",
+    hostel: "",
+    room: "",
     city: "New Delhi",
+    state: "Delhi",
     pincode: "",
   });
-
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("upi-apps");
-  const [promoCode, setPromoCode] = useState("");
-  const [discountApplied, setDiscountApplied] = useState(0);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [payment, setPayment] = useState<PaymentMethod>("upi");
+  const [processing, setProcessing] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [orderRef, setOrderRef] = useState<string | null>(null);
+  const [orderStatusMsg, setOrderStatusMsg] = useState<string>("");
+  const [copied, setCopied] = useState(false);
+  const [promo, setPromo] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<string | undefined>();
+  const [discount, setDiscount] = useState(0);
   const [promoError, setPromoError] = useState("");
-  const [copiedRoommateLink, setCopiedRoommateLink] = useState(false);
-  const [roommateLinkError, setRoommateLinkError] = useState<string | null>(null);
-  const [orderConfirmed, setOrderConfirmed] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [shippingInfo, setShippingInfo] = useState<ShippingCheckRead | null>(null);
+  const [serverQuote, setServerQuote] = useState<CheckoutQuoteRead | null>(null);
 
-  // Validate address form
-  const validateForm = (): boolean => {
-    const errors: Record<string, string> = {};
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    api.account
+      .listAddresses()
+      .then((addrs) => {
+        if (!active) return;
+        const def = addrs.find((a) => a.is_default) || addrs[0];
+        if (def) {
+          setForm((prev) => ({
+            ...prev,
+            name: prev.name || def.name || profile?.name || "",
+            phone: prev.phone || def.phone || profile?.phone || "",
+            email: prev.email || session?.user?.email || "",
+            college: prev.college || profile?.college || "",
+            hostel: prev.hostel || def.hostel_block || def.address_line1,
+            room: prev.room || def.room_no || "",
+            city: def.city,
+            state: def.state,
+            pincode: prev.pincode || def.postal_code,
+          }));
+        } else if (profile) {
+          setForm((prev) => ({
+            ...prev,
+            name: prev.name || profile.name || "",
+            phone: prev.phone || profile.phone || "",
+            college: prev.college || profile.college || "",
+            email: prev.email || session?.user?.email || "",
+          }));
+        }
+      })
+      .catch(() => null);
+    return () => { active = false; };
+  }, [isAuthenticated, profile, session?.user?.email]);
 
-    if (!formData.fullName.trim()) errors.fullName = "Full name is required";
-    if (!formData.phone.trim() || !/^\d{10}$/.test(formData.phone.trim())) {
-      errors.phone = "Enter a valid 10-digit mobile number";
+  const backendItems = store.items
+    .filter((i) => UUID_RE.test(i.id))
+    .map((i) => ({ product_id: i.id, qty: 1 }));
+  const usesLiveBackend =
+    process.env.NEXT_PUBLIC_USE_MOCKS !== "true" &&
+    backendItems.length === store.items.length &&
+    store.items.length > 0;
+  const hasValidPincode = /^\d{6}$/.test(form.pincode);
+
+  useEffect(() => {
+    if (!hasValidPincode) return;
+    let active = true;
+    api.checkout
+      .checkShipping(form.pincode, store.getTotalPrice() * 100)
+      .then((res) => { if (active) setShippingInfo(res); })
+      .catch(() => { if (active) setShippingInfo(null); });
+    return () => { active = false; };
+  }, [form.pincode, hasValidPincode, store]);
+
+  useEffect(() => {
+    if (!usesLiveBackend) return;
+    let active = true;
+    const method = payment === "qr" ? "upi" : payment;
+    api.checkout
+      .quote({
+        items: backendItems,
+        coupon_code: appliedPromo,
+        pincode: hasValidPincode ? form.pincode : undefined,
+        payment_method: method,
+      })
+      .then((q) => {
+        if (!active) return;
+        setServerQuote(q);
+        setDiscount(Math.round(q.discount_paise / 100));
+        setPromoError("");
+      })
+      .catch((cause) => {
+        if (active && appliedPromo) {
+          setPromoError(cause instanceof Error ? cause.message : "Invalid coupon");
+          setAppliedPromo(undefined);
+          setDiscount(0);
+        }
+      });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usesLiveBackend, store.items, appliedPromo, payment, form.pincode, hasValidPincode]);
+
+  const activeShippingInfo = hasValidPincode ? shippingInfo : null;
+  const activeServerQuote = usesLiveBackend ? serverQuote : null;
+
+  const localTotal = store.getTotalPrice();
+  const localDelivery = localTotal >= 499 ? 0 : 49;
+  const localCodFee = payment === "cod" ? 29 : 0;
+
+  const subtotal = activeServerQuote ? Math.round(activeServerQuote.subtotal_paise / 100) : localTotal;
+  const delivery = activeServerQuote ? Math.round(activeServerQuote.shipping_paise / 100) : localDelivery;
+  const codFee = activeServerQuote ? Math.round(activeServerQuote.cod_fee_paise / 100) : localCodFee;
+  const gstInr = activeServerQuote ? Math.round(activeServerQuote.gst_paise / 100) : 0;
+  const payable = activeServerQuote
+    ? Math.round(activeServerQuote.total_paise / 100)
+    : Math.max(0, localTotal + localDelivery + localCodFee - discount);
+
+  const validate = () => {
+    const next: Record<string, string> = {};
+    if (!form.name.trim()) next.name = "Full name is required";
+    if (!isAuthenticated && (!form.email.trim() || !form.email.includes("@"))) {
+      next.email = "Valid email is required for order receipt";
     }
-    if (!formData.college.trim()) errors.college = "College/University is required";
-    if (!formData.hostelBlock.trim()) errors.hostelBlock = "Hostel & Block name required";
-    if (!formData.roomNumber.trim()) errors.roomNumber = "Room number is required";
-    if (!formData.pincode.trim() || !/^\d{6}$/.test(formData.pincode.trim())) {
-      errors.pincode = "Enter a valid 6-digit PIN code";
-    }
-
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    if (!/^\d{10}$/.test(form.phone)) next.phone = "Enter a valid 10-digit mobile number";
+    if (!form.college.trim()) next.college = "College or university is required";
+    if (!form.hostel.trim()) next.hostel = "Hostel and block are required";
+    if (!form.room.trim()) next.room = "Room number is required";
+    if (!/^\d{6}$/.test(form.pincode)) next.pincode = "Enter a valid 6-digit PIN code";
+    if (activeShippingInfo && !activeShippingInfo.serviceable) next.pincode = activeShippingInfo.message;
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
 
-  const handleApplyPromo = () => {
-    setPromoError("");
-    const code = promoCode.trim().toUpperCase();
-    if (code === "FRESHER100" || code === "HOSTEL100") {
-      setDiscountApplied(100);
-      confetti({
-        particleCount: 40,
-        spread: 45,
-        origin: { y: 0.8 },
-        colors: getThemeConfettiColors(),
-      });
-    } else if (code === "CRIBVIP") {
-      setDiscountApplied(200);
-      confetti({
-        particleCount: 60,
-        spread: 50,
-        origin: { y: 0.8 },
-        colors: getThemeConfettiColors(),
-      });
-    } else {
-      setDiscountApplied(0);
-      setPromoError("Invalid coupon. Try 'FRESHER100' or 'CRIBVIP'");
+  const placeOrder = async () => {
+    if (!store.items.length || !validate()) return;
+    setProcessing(true);
+    setOrderStatusMsg("");
+
+    if (!usesLiveBackend) {
+      window.setTimeout(() => {
+        setProcessing(false);
+        setOrderRef(`CH-${Math.floor(10000 + Math.random() * 89999)}`);
+        setOrderStatusMsg("Demo mode checkout completed.");
+        setConfirmed(true);
+      }, 700);
+      return;
     }
-  };
 
-  const handlePlaceOrder = () => {
-    if (items.length === 0) return;
-    if (!validateForm()) return;
-
-    setIsProcessing(true);
-    setTimeout(() => {
-      setIsProcessing(false);
-      setOrderConfirmed(true);
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: getThemeConfettiColors(),
-      });
-    }, 1200);
-  };
-
-  const handleCopyRoommateLink = async () => {
-    setRoommateLinkError(null);
     try {
-      const url = new URL("/builder", window.location.origin);
-      url.searchParams.set("vibe", vibe);
-      url.searchParams.set("tier", String(budgetTier));
-      url.searchParams.set("space", space);
-      url.searchParams.set("items", items.map((item) => item.id).join(","));
-      url.searchParams.set("roommate", roommateCode);
-      await navigator.clipboard.writeText(url.toString());
-      setCopiedRoommateLink(true);
-      setTimeout(() => setCopiedRoommateLink(false), 2000);
+      const idempotencyKey =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `ord-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const backendMethod = payment === "qr" ? "upi" : payment;
+      const created = await api.checkout.createOrder(
+        {
+          items: backendItems,
+          address: {
+            name: form.name.trim(),
+            phone: form.phone.trim(),
+            line1: `${form.college.trim()}, ${form.hostel.trim()}`,
+            hostel_block: form.hostel.trim(),
+            room_no: form.room.trim(),
+            college: form.college.trim(),
+            city: form.city.trim(),
+            state: form.state.trim(),
+            pincode: form.pincode.trim(),
+          },
+          guest_email: isAuthenticated ? session?.user?.email : form.email.trim(),
+          guest_phone: form.phone.trim(),
+          coupon_code: appliedPromo,
+          payment_method: backendMethod,
+        },
+        idempotencyKey
+      );
+
+      if (created.guest_token) {
+        recordGuestToken(created.guest_token);
+      }
+
+      setOrderRef(`#${created.id.slice(0, 8).toUpperCase()}`);
+
+      if (backendMethod === "cod") {
+        setOrderStatusMsg("Cash on Delivery order placed! Our team will confirm before dispatch.");
+        setConfirmed(true);
+        setProcessing(false);
+        return;
+      }
+
+      const rpKey =
+        created.razorpay_key_id || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+      const rpOrderId = created.payment?.razorpay_order_id;
+
+      if (rpKey && rpOrderId && (await loadRazorpayScript()) && window.Razorpay) {
+        const rzp = new window.Razorpay({
+          key: rpKey,
+          amount: created.total_paise,
+          currency: "INR",
+          name: "CribHaulr",
+          description: `Dorm Box (${store.items.length} items)`,
+          order_id: rpOrderId,
+          prefill: {
+            name: form.name,
+            email: form.email || session?.user?.email,
+            contact: form.phone,
+          },
+          handler: async (response: {
+            razorpay_order_id: string;
+            razorpay_payment_id: string;
+            razorpay_signature: string;
+          }) => {
+            await api.checkout.verifyPayment({
+              order_id: created.id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            setOrderStatusMsg("Payment verified and order confirmed!");
+            setConfirmed(true);
+            setProcessing(false);
+          },
+          modal: {
+            ondismiss: () => setProcessing(false),
+          },
+        });
+        rzp.open();
+      } else {
+        setOrderStatusMsg(
+          `Order created (${created.status}). Configure NEXT_PUBLIC_RAZORPAY_KEY_ID for live Razorpay modal.`
+        );
+        setConfirmed(true);
+        setProcessing(false);
+      }
     } catch (cause) {
-      console.error("Copy roommate link failed:", cause);
-      setRoommateLinkError("Could not copy the invite link. Check clipboard permissions and try again.");
+      setErrors({
+        submit: cause instanceof Error ? cause.message : "Could not place order",
+      });
+      setProcessing(false);
     }
   };
 
-  const deliveryFee = totalPrice >= 499 ? 0 : 49;
-  const finalPayable = Math.max(0, totalPrice + deliveryFee - discountApplied);
+  const applyPromo = () => {
+    const code = promo.trim().toUpperCase();
+    if (!code) return;
+    if (usesLiveBackend) {
+      setAppliedPromo(code);
+      return;
+    }
+    if (code === "FRESHER100" || code === "HOSTEL100") {
+      setDiscount(100);
+      setPromoError("");
+    } else if (code === "CRIBVIP") {
+      setDiscount(200);
+      setPromoError("");
+    } else {
+      setDiscount(0);
+      setPromoError("Try FRESHER100 or CRIBVIP");
+    }
+  };
+
+  const copyInvite = async () => {
+    const url = new URL("/builder", window.location.origin);
+    url.searchParams.set("vibe", store.vibe);
+    url.searchParams.set("tier", String(store.budgetTier));
+    url.searchParams.set("space", store.space);
+    url.searchParams.set("items", store.items.map((item) => item.id).join(","));
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  if (!store.items.length) {
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-md items-center px-5 text-center">
+        <div className="w-full">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Checkout</p>
+          <h1 className="mt-3 font-display text-4xl">Your box is empty.</h1>
+          <p className="mt-3 text-sm leading-7 text-muted">Add a few items before checkout.</p>
+          <ButtonLink href="/builder" className="mt-6">Build a box</ButtonLink>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 pb-32">
-      {/* Top Breadcrumb & Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-width-theme border-line/30 pb-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Link
-              href="/builder"
-              className="text-xs font-bold text-muted hover:text-ink flex items-center gap-1"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Builder</span>
-            </Link>
-            <span className="text-muted">•</span>
-            <span className="text-xs font-bold text-ink uppercase tracking-wider">
-              UPI-First Checkout Preview
-            </span>
-          </div>
-
-          <h1 className="text-2xl sm:text-4xl font-black font-display text-ink tracking-tight">
-            Review Haul & Student Checkout
-          </h1>
+    <div className="mx-auto w-full max-w-[1536px] px-4 py-8 sm:px-6 lg:px-8">
+      <header className="mb-8 border-b border-[var(--hairline)] pb-7">
+        <Link href="/builder" className="text-xs text-muted hover:text-ink">Back to builder</Link>
+        <div className="mt-3 flex items-end justify-between gap-4">
+          <h1 className="font-display text-[clamp(2.25rem,5vw,4rem)] leading-[1.02]">Checkout</h1>
+          <Badge>{usesLiveBackend ? "Razorpay Test / COD" : "Demo payment"}</Badge>
         </div>
+      </header>
 
-        <Sticker color="vibe" tilt="right">
-          CHECKOUT UI PREVIEW
-        </Sticker>
-      </div>
-
-      {items.length === 0 ? (
-        <div className="text-center py-20 space-y-4 max-w-md mx-auto bg-surface border-width-theme border-line rounded-card p-8 sticker-shadow">
-          <span className="text-5xl">📦</span>
-          <h2 className="text-xl font-bold font-display text-ink">
-            Your Haul Box is Empty!
-          </h2>
-          <p className="text-xs text-muted">
-            Pick your room vibe and customize a starter box before checking out.
-          </p>
-          <ButtonLink href="/builder" variant="primary" size="md">
-            Launch Haul Builder
-          </ButtonLink>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column (8 cols): Address & Payment Methods */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* 1. Hostel Delivery Address Form */}
-            <Card className="space-y-4">
-              <div className="flex items-center justify-between border-b border-line/20 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-btn bg-accent text-on-accent border-width-theme border-line flex items-center justify-center font-bold text-xs">
-                    01
-                  </div>
-                  <h3 className="font-display font-black text-base text-ink">
-                    Hostel & Campus Delivery Address (Preview)
-                  </h3>
-                </div>
-                <Badge variant="success">Preview Only</Badge>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label htmlFor="full-name" className="text-[11px] font-bold font-display uppercase tracking-wider text-muted block mb-1">
-                    Student Full Name *
-                  </label>
-                  <input
-                    id="full-name"
-                    type="text"
-                    placeholder="e.g. Ananya Rao"
-                    aria-invalid={Boolean(formErrors.fullName)}
-                    aria-describedby={formErrors.fullName ? "full-name-error" : undefined}
-                    value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 rounded-btn border-width-theme bg-surface text-sm font-medium focus:outline-none ${
-                      formErrors.fullName ? "border-primary" : "border-line"
-                    }`}
-                  />
-                  {formErrors.fullName && (
-                    <span id="full-name-error" role="alert" className="text-[10px] text-primary font-bold block mt-0.5">
-                      {formErrors.fullName}
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="phone" className="text-[11px] font-bold font-display uppercase tracking-wider text-muted block mb-1">
-                    Mobile Number *
-                  </label>
-                  <div className="flex">
-                    <span className="inline-flex items-center px-3 rounded-l-btn border-width-theme border-r-0 border-line bg-secondary text-xs font-bold font-body">
-                      +91
-                    </span>
-                    <input
-                      id="phone"
-                      type="tel"
-                      placeholder="9876543210"
-                      maxLength={10}
-                      aria-invalid={Boolean(formErrors.phone)}
-                      aria-describedby={formErrors.phone ? "phone-error" : undefined}
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className={`w-full px-3.5 py-2.5 rounded-r-btn border-width-theme bg-surface text-sm font-medium focus:outline-none ${
-                        formErrors.phone ? "border-primary" : "border-line"
-                      }`}
-                    />
-                  </div>
-                  {formErrors.phone && (
-                    <span id="phone-error" role="alert" className="text-[10px] text-primary font-bold block mt-0.5">
-                      {formErrors.phone}
-                    </span>
-                  )}
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label htmlFor="college" className="text-[11px] font-bold font-display uppercase tracking-wider text-muted block mb-1">
-                    College / University Campus Name *
-                  </label>
-                  <input
-                    id="college"
-                    type="text"
-                    placeholder="e.g. IIT Delhi, Hauz Khas Campus"
-                    aria-invalid={Boolean(formErrors.college)}
-                    aria-describedby={formErrors.college ? "college-error" : undefined}
-                    value={formData.college}
-                    onChange={(e) => setFormData({ ...formData, college: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 rounded-btn border-width-theme bg-surface text-sm font-medium focus:outline-none ${
-                      formErrors.college ? "border-primary" : "border-line"
-                    }`}
-                  />
-                  {formErrors.college && (
-                    <span id="college-error" role="alert" className="text-[10px] text-primary font-bold block mt-0.5">
-                      {formErrors.college}
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="hostel-block" className="text-[11px] font-bold font-display uppercase tracking-wider text-muted block mb-1">
-                    Hostel Name & Block *
-                  </label>
-                  <input
-                    id="hostel-block"
-                    type="text"
-                    placeholder="e.g. Nilgiri Hostel, Block B"
-                    aria-invalid={Boolean(formErrors.hostelBlock)}
-                    aria-describedby={formErrors.hostelBlock ? "hostel-block-error" : undefined}
-                    value={formData.hostelBlock}
-                    onChange={(e) => setFormData({ ...formData, hostelBlock: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 rounded-btn border-width-theme bg-surface text-sm font-medium focus:outline-none ${
-                      formErrors.hostelBlock ? "border-primary" : "border-line"
-                    }`}
-                  />
-                  {formErrors.hostelBlock && (
-                    <span id="hostel-block-error" role="alert" className="text-[10px] text-primary font-bold block mt-0.5">
-                      {formErrors.hostelBlock}
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="room-number" className="text-[11px] font-bold font-display uppercase tracking-wider text-muted block mb-1">
-                    Hostel Room No. *
-                  </label>
-                  <input
-                    id="room-number"
-                    type="text"
-                    placeholder="e.g. Room 304 (3rd Floor)"
-                    aria-invalid={Boolean(formErrors.roomNumber)}
-                    aria-describedby={formErrors.roomNumber ? "room-number-error" : undefined}
-                    value={formData.roomNumber}
-                    onChange={(e) => setFormData({ ...formData, roomNumber: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 rounded-btn border-width-theme bg-surface text-sm font-medium focus:outline-none ${
-                      formErrors.roomNumber ? "border-primary" : "border-line"
-                    }`}
-                  />
-                  {formErrors.roomNumber && (
-                    <span id="room-number-error" role="alert" className="text-[10px] text-primary font-bold block mt-0.5">
-                      {formErrors.roomNumber}
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="city" className="text-[11px] font-bold font-display uppercase tracking-wider text-muted block mb-1">
-                    City / State
-                  </label>
-                  <input
-                    id="city"
-                    type="text"
-                    value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-btn border-width-theme border-line bg-surface text-sm font-medium focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="pincode" className="text-[11px] font-bold font-display uppercase tracking-wider text-muted block mb-1">
-                    PIN Code (6-Digits) *
-                  </label>
-                  <input
-                    id="pincode"
-                    type="text"
-                    placeholder="110016"
-                    maxLength={6}
-                    aria-invalid={Boolean(formErrors.pincode)}
-                    aria-describedby={formErrors.pincode ? "pincode-error" : undefined}
-                    value={formData.pincode}
-                    onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 rounded-btn border-width-theme bg-surface text-sm font-medium focus:outline-none ${
-                      formErrors.pincode ? "border-primary" : "border-line"
-                    }`}
-                  />
-                  {formErrors.pincode && (
-                    <span id="pincode-error" role="alert" className="text-[10px] text-primary font-bold block mt-0.5">
-                      {formErrors.pincode}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </Card>
-
-            {/* 2. Payment Method: UPI-First */}
-            <Card className="space-y-4">
-              <div className="flex items-center justify-between border-b border-line/20 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-btn bg-accent text-on-accent border-width-theme border-line flex items-center justify-center font-bold text-xs">
-                    02
-                  </div>
-                  <h3 className="font-display font-black text-base text-ink">
-                    Payment Options (Demo)
-                  </h3>
-                </div>
-                <Sticker color="vibe" tilt="none">
-                  ⚡ NO REAL PAYMENT
-                </Sticker>
-              </div>
-
-              {/* Method Selector Tabs */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { id: "upi-apps", label: "UPI Apps", icon: Smartphone },
-                  { id: "upi-qr", label: "Scan QR", icon: QrCode },
-                  { id: "card", label: "Card / Net", icon: CreditCard },
-                  { id: "cod", label: "Cash on Delivery", icon: Truck },
-                ].map((item) => {
-                  const isSelected = paymentMethod === item.id;
-                  const Icon = item.icon;
-
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(item.id as PaymentMethod)}
-                      className={`p-3 rounded-card border-width-theme transition-all flex flex-col items-center gap-1.5 cursor-pointer ${
-                        isSelected
-                          ? "bg-primary text-on-primary border-line sticker-shadow"
-                          : "bg-secondary text-on-secondary border-line/40 hover:border-line"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span className="font-display font-bold text-xs">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* UPI Apps Specific Options */}
-              {paymentMethod === "upi-apps" && (
-                <div className="p-4 rounded-card bg-secondary border-width-theme border-line space-y-3">
-                  <span className="text-xs font-bold text-muted block">
-                    Demo buttons only; this prototype does not open a banking app or collect payment.
-                  </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    {[
-                      { name: "Google Pay", text: "GPay" },
-                      { name: "PhonePe", text: "PhonePe" },
-                      { name: "Paytm", text: "Paytm" },
-                      { name: "BHIM UPI", text: "BHIM" },
-                    ].map((app) => (
-                      <button
-                        type="button"
-                        aria-label={`Select ${app.name}`}
-                        key={app.name}
-                        onClick={handlePlaceOrder}
-                        className="p-3 rounded-btn border-width-theme border-line bg-surface text-ink hover:bg-primary hover:text-on-primary sticker-shadow transition-transform hover:-translate-y-0.5 flex flex-col items-center gap-1 cursor-pointer select-none font-body"
-                      >
-                        <span className="w-3.5 h-3.5 rounded-full bg-primary inline-block" />
-                        <span className="font-display font-extrabold text-xs text-ink">
-                          {app.text}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <span className="text-[10px] text-muted font-medium block text-center pt-1">
-                    Demo checkout only. No UPI payment is initiated.
-                  </span>
-                </div>
+      <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_0.75fr]">
+        <div className="space-y-5">
+          <section className="rounded-[var(--radius-xl)] border border-[var(--hairline)] p-5 sm:p-7">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="font-display text-2xl">Delivery details</h2>
+              {!isAuthenticated && (
+                <Link href="/login?next=/checkout" className="text-xs font-semibold text-primary hover:underline">
+                  Sign in for saved addresses →
+                </Link>
               )}
-
-              {/* UPI QR Code View */}
-              {paymentMethod === "upi-qr" && (
-                <div className="p-4 rounded-card bg-secondary border-width-theme border-line flex flex-col items-center text-center space-y-3">
-                  <div className="w-36 h-36 bg-surface border-width-theme border-line rounded-card p-2 sticker-shadow flex items-center justify-center">
-                    {/* Simulated SVG QR Matrix */}
-                    <svg viewBox="0 0 100 100" className="w-full h-full text-ink">
-                      <rect x="10" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" strokeWidth="6" />
-                      <rect x="17" y="17" width="11" height="11" fill="currentColor" />
-                      <rect x="65" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" strokeWidth="6" />
-                      <rect x="72" y="17" width="11" height="11" fill="currentColor" />
-                      <rect x="10" y="65" width="25" height="25" rx="3" fill="none" stroke="currentColor" strokeWidth="6" />
-                      <rect x="17" y="72" width="11" height="11" fill="currentColor" />
-                      <circle cx="50" cy="50" r="8" fill="var(--accent)" />
-                    </svg>
-                  </div>
-                  <div>
-                    <span className="text-xs font-black font-display text-ink block">
-                      Demo QR only — no payment is processed
-                    </span>
-                    <span className="text-[11px] font-body text-muted block mt-0.5">
-                      Sample QR for UI preview
-                    </span>
-                  </div>
-                </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Full name" error={errors.name}>
+                <Input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ananya Rao" />
+              </Field>
+              <Field label="Mobile number" error={errors.phone}>
+                <Input value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="9876543210" inputMode="numeric" maxLength={10} />
+              </Field>
+              {!isAuthenticated && (
+                <Field label="Email (for receipt)" error={errors.email} wide>
+                  <Input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="you@college.edu.in" />
+                </Field>
               )}
+              <Field label="College or university" error={errors.college} wide>
+                <Input value={form.college} onChange={(event) => setForm({ ...form, college: event.target.value })} placeholder="IIT Delhi" />
+              </Field>
+              <Field label="Hostel and block" error={errors.hostel}>
+                <Input value={form.hostel} onChange={(event) => setForm({ ...form, hostel: event.target.value })} placeholder="Nilgiri Hostel, Block B" />
+              </Field>
+              <Field label="Room number" error={errors.room}>
+                <Input value={form.room} onChange={(event) => setForm({ ...form, room: event.target.value })} placeholder="304" />
+              </Field>
+              <Field label="City">
+                <Input value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })} />
+              </Field>
+              <Field label="PIN code" error={errors.pincode}>
+                <Input value={form.pincode} onChange={(event) => setForm({ ...form, pincode: event.target.value })} placeholder="110016" inputMode="numeric" maxLength={6} />
+              </Field>
+            </div>
+            {activeShippingInfo && (
+              <p className={`mt-3 text-xs ${activeShippingInfo.serviceable ? "text-muted" : "text-primary"}`}>
+                {activeShippingInfo.message}
+              </p>
+            )}
+          </section>
 
-              {/* Card & COD Notices */}
-              {paymentMethod === "card" && (
-                <div className="p-4 rounded-card bg-secondary border-width-theme border-line text-xs text-muted space-y-2">
-                  <p className="font-semibold">
-                    Card and net banking options are shown for preview only.
-                  </p>
-                  <p className="text-[11px] text-muted">
-                    No gateway is connected and no payment will be collected.
-                  </p>
-                </div>
-              )}
-
-              {paymentMethod === "cod" && (
-                <div className="p-4 rounded-card bg-accent/10 border-width-theme border-accent/40 text-ink text-xs space-y-1">
-                  <span className="font-bold block">💵 Cash on Delivery (demo option):</span>
-                  <p className="text-[11px]">
-                    This prototype does not create real orders or collect payment.
-                  </p>
-                </div>
-              )}
-            </Card>
-
-            {/* 3. Roommate Mode Collaboration Stub */}
-            <Card className="space-y-3 bg-surface border-width-theme border-line">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-accent" />
-                  <h4 className="font-display font-black text-sm text-ink">
-                    Roommate Share Link (Preview)
-                  </h4>
-                </div>
+          <section className="rounded-[var(--radius-xl)] border border-[var(--hairline)] p-5 sm:p-7">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="font-display text-2xl">Payment</h2>
+              <span className="text-xs text-muted">UPI shown first</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([
+                ["upi", "UPI app", Smartphone],
+                ["qr", "Scan QR", QrCode],
+                ["card", "Card", CreditCard],
+                ["cod", "Cash", Truck],
+              ] as const).map(([id, label, Icon]) => (
                 <button
                   type="button"
-                  onClick={toggleRoommateMode}
-                  aria-pressed={roommateModeEnabled}
-                  aria-label={
-                    roommateModeEnabled
-                      ? "Disable roommate mode preview"
-                      : "Enable roommate mode preview"
-                  }
-                  className={`min-h-[44px] px-3 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
-                    roommateModeEnabled
-                      ? "bg-primary text-on-primary border-line"
-                      : "bg-secondary text-on-secondary border-line/30"
+                  key={id}
+                  aria-pressed={payment === id}
+                  onClick={() => setPayment(id)}
+                  className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border text-sm font-semibold transition-all ${
+                    payment === id
+                      ? "border-[var(--ring)] bg-primary text-on-primary shadow-[var(--shadow-sm)]"
+                      : "border-[var(--hairline)] bg-surface text-ink hover:-translate-y-px"
                   }`}
                 >
-                  {roommateModeEnabled ? "Active" : "Enable"}
+                  <Icon className="h-5 w-5" />
+                  {label}
                 </button>
-              </div>
-
-              <p className="text-xs text-muted leading-relaxed">
-                Share this haul with your roommate. Collaborative edits, voting, and bill splitting are not connected in this preview.
-              </p>
-
-              <div className="pt-1 flex items-center gap-2">
-                <div className="flex-1 px-3 py-2 rounded-btn bg-secondary border-width-theme border-line font-body text-xs font-bold text-ink truncate">
-                  Code: {roommateCode}
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={handleCopyRoommateLink}
-                  className="gap-1.5 shrink-0"
-                >
-                  {copiedRoommateLink ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-primary stroke-[3]" />
-                      <span>Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy Invite Link</span>
-                    </>
-                  )}
-                </Button>
-              </div>
-              {roommateLinkError && (
-                <p role="alert" className="text-xs font-bold text-primary">
-                  {roommateLinkError}
-                </p>
-              )}
-            </Card>
-          </div>
-
-          {/* Right Column (5 cols): Order Summary & Place Order Button */}
-          <div className="lg:col-span-5 space-y-6">
-            <Card className="space-y-4">
-              <div className="flex items-center justify-between border-b border-line/20 pb-3">
-                <h3 className="font-display font-black text-base text-ink">
-                  Order Summary
-                </h3>
-                <span className="text-xs font-bold text-muted">
-                  {items.length} {items.length === 1 ? "Item" : "Items"}
-                </span>
-              </div>
-
-              {/* Items in Cart */}
-              <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between text-xs py-1.5 border-b border-line/10 last:border-0"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <span className="font-display font-bold text-ink truncate block">
-                        {item.name}
-                      </span>
-                      <span className="text-[10px] text-muted uppercase">
-                        {item.category}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="theme-price font-black text-sm">{formatINR(item.price)}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.id)}
-                        aria-label={`Remove ${item.name} from haul`}
-                        className="text-muted hover:text-primary p-1"
-                        title="Remove"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
+              ))}
+            </div>
+            {payment === "upi" && (
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {["Google Pay", "PhonePe", "Paytm", "BHIM"].map((app) => (
+                  <button key={app} type="button" onClick={placeOrder} className="min-h-12 rounded-[var(--radius-md)] border border-[var(--hairline)] bg-surface text-sm font-semibold">
+                    {app}
+                  </button>
                 ))}
               </div>
-
-              {/* Promo Code Input */}
-              <div className="pt-2 border-t border-line/20 space-y-2">
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Coupon code (try FRESHER100)"
-                    aria-label="Coupon code"
-                    aria-invalid={Boolean(promoError)}
-                    aria-describedby={promoError ? "promo-error" : undefined}
-                    value={promoCode}
-                    onChange={(e) => setPromoCode(e.target.value)}
-                    className="flex-1 px-3 py-2 rounded-btn border-width-theme border-line bg-surface text-xs font-bold uppercase focus:outline-none"
-                  />
-                  <Button size="sm" variant="secondary" onClick={handleApplyPromo}>
-                    Apply
-                  </Button>
+            )}
+            {payment === "qr" && (
+              <div className="mt-5 flex flex-col items-center rounded-[var(--radius-lg)] border border-[var(--hairline)] p-6">
+                <div className="grid h-36 w-36 grid-cols-4 gap-2 rounded-[var(--radius-md)] bg-[var(--ink)] p-4">
+                  {Array.from({ length: 16 }).map((_, index) => <span key={index} className="rounded-sm bg-[var(--surface)] opacity-[0.86]" />)}
                 </div>
-                {promoError && (
-                  <span id="promo-error" role="alert" className="text-[10px] text-primary font-bold block">
-                    {promoError}
-                  </span>
-                )}
-                {discountApplied > 0 && (
-                  <span className="text-[10px] text-primary font-bold block">
-                    ✨ ₹{discountApplied} discount successfully applied!
-                  </span>
-                )}
+                <p className="mt-4 text-xs text-muted">UPI QR via Razorpay test checkout.</p>
               </div>
+            )}
+          </section>
+        </div>
 
-              {/* Price Calculations */}
-              <div className="pt-2 border-t border-line/20 space-y-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted">Items Subtotal</span>
-                  <span className="theme-price font-bold">{formatINR(totalPrice)}</span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-muted">Demo delivery estimate</span>
-                  <span className="theme-price font-bold">
-                    {deliveryFee === 0 ? "FREE" : formatINR(deliveryFee)}
-                  </span>
-                </div>
-
-                {discountApplied > 0 && (
-                  <div className="flex justify-between text-ink font-bold">
-                    <span>Student Discount</span>
-                    <span>-{formatINR(discountApplied)}</span>
+        <aside className="lg:sticky lg:top-24">
+          <div className="rounded-[var(--radius-xl)] border border-[var(--hairline)] bg-surface p-5 shadow-[var(--shadow-md)] sm:p-6">
+            <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-4">
+              <h2 className="font-display text-xl">Order summary</h2>
+              <span className="text-xs text-muted tabular-nums">{store.items.length} items</span>
+            </div>
+            <div className="max-h-56 space-y-1 overflow-y-auto py-3">
+              {store.items.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{item.name}</p>
+                    <p className="mt-1 text-xs text-muted">{item.category}</p>
                   </div>
-                )}
-
-                <div className="pt-2 border-t-width-theme border-line flex justify-between items-baseline">
-                  <div>
-                    <span className="font-display font-black text-sm text-ink block">
-                      Demo Total
-                    </span>
-                    <span className="text-[9px] text-muted font-bold">
-                      No payment is processed
-                    </span>
-                  </div>
-                  <span className="theme-price text-2xl font-black font-display">
-                    {formatINR(finalPayable)}
-                  </span>
+                  <button type="button" onClick={() => store.removeItem(item.id)} className="flex h-11 w-11 shrink-0 items-center justify-center text-muted" aria-label={`Remove ${item.name}`}>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">{formatINR(item.price)}</span>
                 </div>
+              ))}
+            </div>
+
+            <div className="border-t border-[var(--hairline)] py-4">
+              <div className="flex gap-2">
+                <Input value={promo} onChange={(event) => setPromo(event.target.value)} placeholder="Promo code" />
+                <Button variant="secondary" onClick={applyPromo}>Apply</Button>
               </div>
+              {promoError && <p role="alert" className="mt-2 text-xs text-primary">{promoError}</p>}
+            </div>
 
-              {/* Place Order CTA Button */}
-              <Button
-                size="lg"
-                variant="primary"
-                onClick={handlePlaceOrder}
-                disabled={isProcessing}
-                isLoading={isProcessing}
-                className="w-full gap-2 text-base font-black sticker-shadow"
-              >
-                <span>
-                  Place Demo Order · {formatINR(finalPayable)}{" "}
-                  {paymentMethod === "cod"
-                    ? "COD"
-                    : `via ${paymentMethod === "card" ? "Card" : "UPI"}`}
-                </span>
-                <Check className="w-5 h-5 stroke-[3]" />
-              </Button>
+            <div className="space-y-2 border-t border-[var(--hairline)] py-4 text-sm">
+              <div className="flex justify-between text-muted"><span>Subtotal</span><span className="tabular-nums">{formatINR(subtotal)}</span></div>
+              <div className="flex justify-between text-muted"><span>Delivery</span><span className="tabular-nums">{delivery ? formatINR(delivery) : "Free"}</span></div>
+              {codFee > 0 && <div className="flex justify-between text-muted"><span>COD fee</span><span className="tabular-nums">{formatINR(codFee)}</span></div>}
+              {gstInr > 0 && <div className="flex justify-between text-muted"><span>Included GST</span><span className="tabular-nums">{formatINR(gstInr)}</span></div>}
+              {discount > 0 && <div className="flex justify-between text-primary"><span>Discount</span><span className="tabular-nums">-{formatINR(discount)}</span></div>}
+              <div className="flex justify-between pt-2 text-lg font-semibold"><span>Total</span><span className="tabular-nums">{formatINR(payable)}</span></div>
+            </div>
 
-              <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-muted pt-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-                <span>Demo checkout only · no payment is processed</span>
-              </div>
-            </Card>
+            {errors.submit && <p role="alert" className="mb-3 text-xs text-primary">{errors.submit}</p>}
+
+            <Button size="lg" className="w-full" onClick={placeOrder} isLoading={processing} disabled={processing}>
+              {usesLiveBackend ? `Pay ${formatINR(payable)}` : `Place demo order · ${formatINR(payable)}`}
+            </Button>
+            <p className="mt-3 text-center text-xs text-muted">
+              {usesLiveBackend ? "Server-verified totals & atomic stock lock" : "No real payment is processed"}
+            </p>
           </div>
-        </div>
-      )}
 
-      {/* Mock Order Confirmation Modal */}
-      <Modal
-        isOpen={orderConfirmed}
-        onClose={() => setOrderConfirmed(false)}
-        className="max-w-md text-center space-y-4"
-      >
-        <div className="w-16 h-16 rounded-card bg-secondary text-on-secondary border-width-theme border-line mx-auto flex items-center justify-center text-3xl sticker-shadow">
-          🎉
-        </div>
+          <button type="button" onClick={copyInvite} className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--hairline)] text-sm font-semibold">
+            <Copy className="h-4 w-4" />
+            {copied ? "Invite copied" : "Copy box invite"}
+          </button>
+        </aside>
+      </div>
 
-        <div className="space-y-1">
-          <Sticker color="vibe" tilt="none">
-            ⚡ DEMO CHECKOUT
-          </Sticker>
-          <h2 className="text-2xl font-black font-display text-ink mt-2">
-            Demo Order Confirmed!
-          </h2>
-          <p className="text-xs text-muted font-medium leading-relaxed">
-            No payment has been processed. Your {vibe.toUpperCase()} haul preview is ready for{" "}
-            <strong>{formData.hostelBlock || "your hostel"}, {formData.roomNumber || "room"}</strong>.
-          </p>
+      <Modal isOpen={confirmed} onClose={() => setConfirmed(false)} title="Order confirmed" description={orderStatusMsg || "Your dorm box order has been placed."} className="max-w-md text-center">
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-on-primary">
+          <Check className="h-7 w-7" />
         </div>
-
-        <div className="p-3.5 rounded-card bg-secondary border-width-theme border-line space-y-1.5 text-xs text-left">
-          <div className="flex justify-between font-body">
-            <span className="text-muted">Demo reference:</span>
-            <span className="font-bold">CRB-DEMO</span>
-          </div>
-          <div className="flex justify-between font-body">
-            <span className="text-muted">Demo total:</span>
-            <span className="theme-price font-bold">{formatINR(finalPayable)}</span>
-          </div>
-          <div className="flex justify-between font-body">
-            <span className="text-muted">Demo delivery:</span>
-            <span className="font-bold">Not scheduled</span>
-          </div>
+        <div className="rounded-[var(--radius-lg)] border border-[var(--hairline)] p-4 text-left">
+          {orderRef && <div className="flex justify-between text-sm"><span className="text-muted">Order Ref</span><span className="font-mono font-semibold">{orderRef}</span></div>}
+          <div className="mt-2 flex justify-between text-sm"><span className="text-muted">Total</span><span className="font-semibold tabular-nums">{formatINR(payable)}</span></div>
+          <div className="mt-2 flex justify-between text-sm"><span className="text-muted">Items</span><span className="font-semibold">{store.items.length}</span></div>
         </div>
-
-        <div className="pt-2 flex flex-col gap-2">
-          <ButtonLink href="/share" size="md" variant="primary" className="w-full gap-2">
-            <Sparkles className="w-4 h-4" />
-            <span>Share 9:16 Instagram Story Card</span>
+        <div className="mt-5 flex gap-2">
+          <ButtonLink href={isAuthenticated ? "/account" : "/share"} variant="secondary" className="flex-1">
+            {isAuthenticated ? "View orders" : "Share story"}
           </ButtonLink>
-
-          <ButtonLink
-            href="/"
-            size="md"
+          <Button
             variant="outline"
-            className="w-full"
+            className="flex-1"
             onClick={() => {
-              clearBox();
-              setOrderConfirmed(false);
+              store.clearBox();
+              setConfirmed(false);
             }}
           >
-            Back to Campus Home
-          </ButtonLink>
+            Done
+          </Button>
         </div>
       </Modal>
     </div>
+  );
+}
+
+function Field({
+  label,
+  error,
+  wide,
+  children,
+}: {
+  label: string;
+  error?: string;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className={`grid gap-2 text-sm ${wide ? "sm:col-span-2" : ""}`}>
+      <span>{label}</span>
+      {children}
+      {error && <span role="alert" className="text-xs text-primary">{error}</span>}
+    </label>
   );
 }

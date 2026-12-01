@@ -1,7 +1,7 @@
 import type { Product } from "../types";
 
 export const PRODUCTS: Product[] = [
-  // ================= DECOR (10 items) =================
+  // ================= DECOR (18 items) =================
   {
     id: "dec-01",
     name: "Warm Fairy String Lights (10m)",
@@ -9,7 +9,7 @@ export const PRODUCTS: Product[] = [
     price: 199,
     vibes: ["cozy", "kawaii"],
     vibeWeight: 4,
-    image: "/products/fairy-lights.svg",
+    image: "/products/photos/dec-01.jpg",
     sprite: "fairy-lights",
     spaceAnchors: {
       desk: { x: 50, y: 15, scale: 1, zIndex: 3 },
@@ -28,7 +28,7 @@ export const PRODUCTS: Product[] = [
     price: 349,
     vibes: ["dark-academia"],
     vibeWeight: 5,
-    image: "/products/brass-bookend.svg",
+    image: "/products/photos/dec-02.jpg",
     sprite: "brass-bookend",
     spaceAnchors: {
       desk: { x: 80, y: 48, scale: 0.9, zIndex: 5 },
@@ -46,7 +46,7 @@ export const PRODUCTS: Product[] = [
     price: 499,
     vibes: ["neon-gamer"],
     vibeWeight: 5,
-    image: "/products/neon-bolt.svg",
+    image: "/products/photos/dec-03.jpg",
     sprite: "neon-bolt",
     spaceAnchors: {
       desk: { x: 25, y: 22, scale: 1.1, zIndex: 4, rotation: -4 },
@@ -65,7 +65,7 @@ export const PRODUCTS: Product[] = [
     price: 299,
     vibes: ["kawaii"],
     vibeWeight: 4,
-    image: "/products/cloud-tapestry.svg",
+    image: "/products/photos/dec-04.jpg",
     sprite: "cloud-tapestry",
     spaceAnchors: {
       desk: { x: 50, y: 20, scale: 1.2, zIndex: 2 },
@@ -83,7 +83,7 @@ export const PRODUCTS: Product[] = [
     price: 279,
     vibes: ["minimalist", "dark-academia"],
     vibeWeight: 4,
-    image: "/products/grid-board.svg",
+    image: "/products/photos/dec-05.jpg",
     sprite: "grid-board",
     spaceAnchors: {
       desk: { x: 35, y: 28, scale: 1, zIndex: 3 },
@@ -101,7 +101,7 @@ export const PRODUCTS: Product[] = [
     price: 149,
     vibes: ["cozy", "minimalist"],
     vibeWeight: 3,
-    image: "/products/potted-succulent.svg",
+    image: "/products/photos/dec-06.jpg",
     sprite: "potted-succulent",
     spaceAnchors: {
       desk: { x: 18, y: 55, scale: 0.8, zIndex: 6 },
@@ -119,7 +119,7 @@ export const PRODUCTS: Product[] = [
     price: 199,
     vibes: ["dark-academia", "cozy"],
     vibeWeight: 4,
-    image: "/products/botanical-prints.svg",
+    image: "/products/photos/dec-07.jpg",
     sprite: "botanical-prints",
     spaceAnchors: {
       desk: { x: 65, y: 22, scale: 0.9, zIndex: 3 },
@@ -137,7 +137,7 @@ export const PRODUCTS: Product[] = [
     price: 169,
     vibes: ["kawaii"],
     vibeWeight: 3,
-    image: "/products/sakura-garland.svg",
+    image: "/products/photos/dec-08.jpg",
     sprite: "sakura-garland",
     spaceAnchors: {
       desk: { x: 50, y: 12, scale: 1, zIndex: 4 },
@@ -155,7 +155,7 @@ export const PRODUCTS: Product[] = [
     price: 249,
     vibes: ["neon-gamer", "minimalist"],
     vibeWeight: 4,
-    image: "/products/hex-mirrors.svg",
+    image: "/products/photos/dec-09.jpg",
     sprite: "hex-mirrors",
     spaceAnchors: {
       desk: { x: 75, y: 25, scale: 0.85, zIndex: 3 },
@@ -173,7 +173,7 @@ export const PRODUCTS: Product[] = [
     price: 219,
     vibes: ["dark-academia", "cozy"],
     vibeWeight: 3,
-    image: "/products/amber-diffuser.svg",
+    image: "/products/photos/dec-10.jpg",
     sprite: "amber-diffuser",
     spaceAnchors: {
       desk: { x: 22, y: 52, scale: 0.8, zIndex: 5 },
@@ -184,6 +184,151 @@ export const PRODUCTS: Product[] = [
     tags: ["diffuser", "amber-glass", "fragrance"],
     description: "Rattan reeds and amber tint. Neutralizes the unavoidable hostel corridor mystery scent.",
   },
+  {
+    id: "dec-11",
+    name: "Moon Phase Wooden Wall Shelf",
+    category: "decor",
+    price: 379,
+    vibes: ["dark-academia", "cozy"],
+    vibeWeight: 4,
+    image: "/products/photos/dec-11.jpg",
+    sprite: "moon-shelf",
+    spaceAnchors: {
+      desk: { x: 58, y: 20, scale: 0.9, zIndex: 3 },
+      bed: { x: 62, y: 18, scale: 1, zIndex: 3 },
+      room: { x: 58, y: 16, scale: 1.1, zIndex: 3 },
+    },
+    stock: 16,
+    tags: ["wall-shelf", "moon", "wood", "display"],
+    description: "A laser-cut five-phase moon shelf for small plants, candles, or favorite books.",
+  },
+  {
+    id: "dec-12",
+    name: "LED Infinity Mirror Desk Panel",
+    category: "decor",
+    price: 449,
+    vibes: ["neon-gamer", "minimalist"],
+    vibeWeight: 5,
+    image: "/products/photos/dec-12.jpg",
+    sprite: "infinity-mirror",
+    spaceAnchors: {
+      desk: { x: 74, y: 26, scale: 0.9, zIndex: 4 },
+      bed: { x: 78, y: 24, scale: 0.85, zIndex: 4 },
+      room: { x: 76, y: 20, scale: 1, zIndex: 4 },
+    },
+    stock: 11,
+    tags: ["led", "mirror", "rgb", "desk-light"],
+    description: "A compact infinity-effect light panel with USB power and three soft glow modes.",
+    isPopular: true,
+  },
+  {
+    id: "dec-13",
+    name: "Woven Macrame Hanging Organizer",
+    category: "decor",
+    price: 329,
+    vibes: ["cozy", "minimalist"],
+    vibeWeight: 4,
+    image: "/products/photos/dec-13.jpg",
+    sprite: "macrame-organizer",
+    spaceAnchors: {
+      desk: { x: 82, y: 32, scale: 0.85, zIndex: 3 },
+      bed: { x: 18, y: 22, scale: 1, zIndex: 3 },
+      room: { x: 88, y: 28, scale: 1.1, zIndex: 3 },
+    },
+    stock: 23,
+    tags: ["woven", "wall-storage", "boho", "organizer"],
+    description: "Cotton hanging pockets keep stationery, chargers, and tiny essentials off the desk.",
+  },
+  {
+    id: "dec-14",
+    name: "Kawaii Cloud Shaped Wall Clock",
+    category: "decor",
+    price: 289,
+    vibes: ["kawaii", "cozy"],
+    vibeWeight: 4,
+    image: "/products/photos/dec-14.jpg",
+    sprite: "cloud-clock",
+    spaceAnchors: {
+      desk: { x: 50, y: 14, scale: 0.9, zIndex: 4 },
+      bed: { x: 50, y: 12, scale: 1, zIndex: 4 },
+      room: { x: 50, y: 10, scale: 1.2, zIndex: 4 },
+    },
+    stock: 17,
+    tags: ["clock", "cloud", "wall-decor", "pastel"],
+    description: "A silent sweep wall clock with a soft cloud frame and readable floating numerals.",
+  },
+  {
+    id: "dec-15",
+    name: "Ribbed Glass Bubble Vase",
+    category: "decor",
+    price: 259,
+    vibes: ["minimalist", "cozy"],
+    vibeWeight: 3,
+    image: "/products/photos/dec-15.jpg",
+    sprite: "bubble-vase",
+    spaceAnchors: {
+      desk: { x: 28, y: 58, scale: 0.75, zIndex: 6 },
+      bed: { x: 88, y: 72, scale: 0.7, zIndex: 5 },
+      room: { x: 26, y: 60, scale: 0.8, zIndex: 5 },
+    },
+    stock: 26,
+    tags: ["vase", "glass", "flowers", "minimal"],
+    description: "Textured glass styling for fresh stems or dried flowers without a bulky vase.",
+  },
+  {
+    id: "dec-16",
+    name: "Enamel Constellation Desk Lamp",
+    category: "decor",
+    price: 479,
+    vibes: ["dark-academia", "minimalist"],
+    vibeWeight: 4,
+    image: "/products/photos/dec-16.jpg",
+    sprite: "constellation-lamp",
+    spaceAnchors: {
+      desk: { x: 20, y: 48, scale: 0.9, zIndex: 6 },
+      bed: { x: 18, y: 58, scale: 0.85, zIndex: 5 },
+      room: { x: 22, y: 50, scale: 0.95, zIndex: 5 },
+    },
+    stock: 13,
+    tags: ["lamp", "constellation", "study-light", "stars"],
+    description: "A warm reading lamp that projects tiny star patterns onto nearby walls.",
+  },
+  {
+    id: "dec-17",
+    name: "Pastel Photo Polaroid Stand Set",
+    category: "decor",
+    price: 189,
+    vibes: ["kawaii", "cozy"],
+    vibeWeight: 3,
+    image: "/products/photos/dec-17.jpg",
+    sprite: "polaroid-stand",
+    spaceAnchors: {
+      desk: { x: 68, y: 38, scale: 0.8, zIndex: 5 },
+      bed: { x: 26, y: 36, scale: 0.9, zIndex: 4 },
+      room: { x: 70, y: 34, scale: 0.9, zIndex: 4 },
+    },
+    stock: 31,
+    tags: ["photos", "pastel", "desk-display", "frames"],
+    description: "Six mini acrylic stands for photos, tickets, postcards, and favorite campus memories.",
+  },
+  {
+    id: "dec-18",
+    name: "Cork Constellation Pin Map",
+    category: "decor",
+    price: 349,
+    vibes: ["minimalist", "dark-academia", "neon-gamer"],
+    vibeWeight: 4,
+    image: "/products/photos/dec-18.jpg",
+    sprite: "pin-map",
+    spaceAnchors: {
+      desk: { x: 38, y: 24, scale: 1, zIndex: 3 },
+      bed: { x: 32, y: 26, scale: 1.1, zIndex: 3 },
+      room: { x: 40, y: 22, scale: 1.2, zIndex: 3 },
+    },
+    stock: 15,
+    tags: ["cork", "map", "pins", "memo-board"],
+    description: "A dark cork wall map with glow pins for destinations, deadlines, and future plans.",
+  },
 
   // ================= DESK & STUDY (9 items) =================
   {
@@ -193,7 +338,7 @@ export const PRODUCTS: Product[] = [
     price: 399,
     vibes: ["minimalist", "dark-academia", "cozy"],
     vibeWeight: 5,
-    image: "/products/desk-mat.svg",
+    image: "/products/photos/dsk-01.jpg",
     sprite: "desk-mat",
     spaceAnchors: {
       desk: { x: 50, y: 72, scale: 1.3, zIndex: 2 },
@@ -212,7 +357,7 @@ export const PRODUCTS: Product[] = [
     price: 249,
     vibes: ["kawaii"],
     vibeWeight: 5,
-    image: "/products/cat-wrist-rest.svg",
+    image: "/products/photos/dsk-02.jpg",
     sprite: "cat-wrist-rest",
     spaceAnchors: {
       desk: { x: 42, y: 75, scale: 0.85, zIndex: 5 },
@@ -230,7 +375,7 @@ export const PRODUCTS: Product[] = [
     price: 349,
     vibes: ["minimalist", "neon-gamer"],
     vibeWeight: 4,
-    image: "/products/laptop-stand.svg",
+    image: "/products/photos/dsk-03.jpg",
     sprite: "laptop-stand",
     spaceAnchors: {
       desk: { x: 50, y: 55, scale: 1, zIndex: 4 },
@@ -249,7 +394,7 @@ export const PRODUCTS: Product[] = [
     price: 229,
     vibes: ["dark-academia"],
     vibeWeight: 4,
-    image: "/products/brass-pen-pot.svg",
+    image: "/products/photos/dsk-04.jpg",
     sprite: "brass-pen-pot",
     spaceAnchors: {
       desk: { x: 76, y: 58, scale: 0.85, zIndex: 5 },
@@ -267,7 +412,7 @@ export const PRODUCTS: Product[] = [
     price: 499,
     vibes: ["neon-gamer"],
     vibeWeight: 5,
-    image: "/products/rgb-mousepad.svg",
+    image: "/products/photos/dsk-05.jpg",
     sprite: "rgb-mousepad",
     spaceAnchors: {
       desk: { x: 50, y: 72, scale: 1.3, zIndex: 2 },
@@ -285,7 +430,7 @@ export const PRODUCTS: Product[] = [
     price: 129,
     vibes: ["minimalist", "neon-gamer"],
     vibeWeight: 4,
-    image: "/products/cable-clips.svg",
+    image: "/products/photos/dsk-06.jpg",
     sprite: "cable-clips",
     spaceAnchors: {
       desk: { x: 88, y: 68, scale: 0.7, zIndex: 6 },
@@ -303,7 +448,7 @@ export const PRODUCTS: Product[] = [
     price: 179,
     vibes: ["kawaii"],
     vibeWeight: 4,
-    image: "/products/strawberry-pen-stand.svg",
+    image: "/products/photos/dsk-07.jpg",
     sprite: "strawberry-pen-stand",
     spaceAnchors: {
       desk: { x: 76, y: 58, scale: 0.85, zIndex: 5 },
@@ -321,7 +466,7 @@ export const PRODUCTS: Product[] = [
     price: 249,
     vibes: ["dark-academia", "cozy"],
     vibeWeight: 4,
-    image: "/products/dot-journal.svg",
+    image: "/products/photos/dsk-08.jpg",
     sprite: "dot-journal",
     spaceAnchors: {
       desk: { x: 26, y: 66, scale: 0.85, zIndex: 4 },
@@ -339,7 +484,7 @@ export const PRODUCTS: Product[] = [
     price: 299,
     vibes: ["minimalist", "cozy"],
     vibeWeight: 4,
-    image: "/products/clip-lamp.svg",
+    image: "/products/photos/dsk-09.jpg",
     sprite: "clip-lamp",
     spaceAnchors: {
       desk: { x: 14, y: 35, scale: 1, zIndex: 6 },
@@ -360,7 +505,7 @@ export const PRODUCTS: Product[] = [
     price: 549,
     vibes: ["cozy"],
     vibeWeight: 5,
-    image: "/products/chenille-throw.svg",
+    image: "/products/photos/com-01.jpg",
     sprite: "chenille-throw",
     spaceAnchors: {
       desk: { x: 10, y: 75, scale: 0.9, zIndex: 3 },
@@ -379,7 +524,7 @@ export const PRODUCTS: Product[] = [
     price: 349,
     vibes: ["kawaii"],
     vibeWeight: 5,
-    image: "/products/boba-plushie.svg",
+    image: "/products/photos/com-02.jpg",
     sprite: "boba-plushie",
     spaceAnchors: {
       desk: { x: 88, y: 48, scale: 0.85, zIndex: 5 },
@@ -397,7 +542,7 @@ export const PRODUCTS: Product[] = [
     price: 499,
     vibes: ["minimalist", "neon-gamer"],
     vibeWeight: 4,
-    image: "/products/seat-cushion.svg",
+    image: "/products/photos/com-03.jpg",
     sprite: "seat-cushion",
     spaceAnchors: {
       desk: { x: 50, y: 88, scale: 1.1, zIndex: 1 },
@@ -415,7 +560,7 @@ export const PRODUCTS: Product[] = [
     price: 149,
     vibes: ["cozy", "minimalist"],
     vibeWeight: 3,
-    image: "/products/eye-mask.svg",
+    image: "/products/photos/com-04.jpg",
     sprite: "eye-mask",
     spaceAnchors: {
       desk: { x: 34, y: 72, scale: 0.7, zIndex: 6 },
@@ -434,7 +579,7 @@ export const PRODUCTS: Product[] = [
     price: 279,
     vibes: ["kawaii", "cozy"],
     vibeWeight: 4,
-    image: "/products/fleece-slippers.svg",
+    image: "/products/photos/com-05.jpg",
     sprite: "fleece-slippers",
     spaceAnchors: {
       desk: { x: 48, y: 92, scale: 0.8, zIndex: 7 },
@@ -452,7 +597,7 @@ export const PRODUCTS: Product[] = [
     price: 329,
     vibes: ["dark-academia"],
     vibeWeight: 4,
-    image: "/products/velvet-pillow.svg",
+    image: "/products/photos/com-06.jpg",
     sprite: "velvet-pillow",
     spaceAnchors: {
       desk: { x: 86, y: 50, scale: 0.8, zIndex: 4 },
@@ -470,7 +615,7 @@ export const PRODUCTS: Product[] = [
     price: 199,
     vibes: ["cozy"],
     vibeWeight: 4,
-    image: "/products/hot-water-bag.svg",
+    image: "/products/photos/com-07.jpg",
     sprite: "hot-water-bag",
     spaceAnchors: {
       desk: { x: 30, y: 74, scale: 0.75, zIndex: 5 },
@@ -488,7 +633,7 @@ export const PRODUCTS: Product[] = [
     price: 389,
     vibes: ["neon-gamer"],
     vibeWeight: 4,
-    image: "/products/lumbar-mesh.svg",
+    image: "/products/photos/com-08.jpg",
     sprite: "lumbar-mesh",
     spaceAnchors: {
       desk: { x: 50, y: 82, scale: 0.9, zIndex: 2 },
@@ -508,7 +653,7 @@ export const PRODUCTS: Product[] = [
     price: 449,
     vibes: ["neon-gamer", "minimalist", "cozy"],
     vibeWeight: 4,
-    image: "/products/power-strip.svg",
+    image: "/products/photos/utl-01.jpg",
     sprite: "power-strip",
     spaceAnchors: {
       desk: { x: 92, y: 78, scale: 0.8, zIndex: 6 },
@@ -527,7 +672,7 @@ export const PRODUCTS: Product[] = [
     price: 379,
     vibes: ["minimalist", "dark-academia"],
     vibeWeight: 4,
-    image: "/products/steel-flask.svg",
+    image: "/products/photos/utl-02.jpg",
     sprite: "steel-flask",
     spaceAnchors: {
       desk: { x: 16, y: 62, scale: 0.85, zIndex: 6 },
@@ -545,7 +690,7 @@ export const PRODUCTS: Product[] = [
     price: 119,
     vibes: ["cozy", "minimalist", "kawaii"],
     vibeWeight: 3,
-    image: "/products/wall-hooks.svg",
+    image: "/products/photos/utl-03.jpg",
     sprite: "wall-hooks",
     spaceAnchors: {
       desk: { x: 88, y: 22, scale: 0.7, zIndex: 4 },
@@ -563,7 +708,7 @@ export const PRODUCTS: Product[] = [
     price: 179,
     vibes: ["minimalist", "cozy"],
     vibeWeight: 3,
-    image: "/products/laundry-hamper.svg",
+    image: "/products/photos/utl-04.jpg",
     sprite: "laundry-hamper",
     spaceAnchors: {
       desk: { x: 8, y: 82, scale: 0.9, zIndex: 2 },
@@ -581,7 +726,7 @@ export const PRODUCTS: Product[] = [
     price: 299,
     vibes: ["kawaii"],
     vibeWeight: 5,
-    image: "/products/desktop-vacuum.svg",
+    image: "/products/photos/utl-05.jpg",
     sprite: "desktop-vacuum",
     spaceAnchors: {
       desk: { x: 70, y: 66, scale: 0.75, zIndex: 6 },
@@ -599,7 +744,7 @@ export const PRODUCTS: Product[] = [
     price: 199,
     vibes: ["neon-gamer", "minimalist"],
     vibeWeight: 3,
-    image: "/products/charging-cable.svg",
+    image: "/products/photos/utl-06.jpg",
     sprite: "charging-cable",
     spaceAnchors: {
       desk: { x: 62, y: 74, scale: 0.75, zIndex: 5 },
@@ -617,7 +762,7 @@ export const PRODUCTS: Product[] = [
     price: 169,
     vibes: ["dark-academia"],
     vibeWeight: 3,
-    image: "/products/key-dish.svg",
+    image: "/products/photos/utl-07.jpg",
     sprite: "key-dish",
     spaceAnchors: {
       desk: { x: 82, y: 62, scale: 0.7, zIndex: 5 },
@@ -635,7 +780,7 @@ export const PRODUCTS: Product[] = [
     price: 99,
     vibes: ["cozy", "kawaii"],
     vibeWeight: 3,
-    image: "/products/tea-infuser.svg",
+    image: "/products/photos/utl-08.jpg",
     sprite: "tea-infuser",
     spaceAnchors: {
       desk: { x: 30, y: 60, scale: 0.65, zIndex: 6 },
@@ -655,7 +800,7 @@ export const PRODUCTS: Product[] = [
     price: 149,
     vibes: ["neon-gamer", "kawaii", "cozy", "minimalist", "dark-academia"],
     vibeWeight: 5,
-    image: "/products/sticker-sheet.svg",
+    image: "/products/photos/fun-01.jpg",
     sprite: "sticker-sheet",
     spaceAnchors: {
       desk: { x: 38, y: 62, scale: 0.8, zIndex: 5 },
@@ -674,7 +819,7 @@ export const PRODUCTS: Product[] = [
     price: 129,
     vibes: ["cozy", "neon-gamer"],
     vibeWeight: 4,
-    image: "/products/maggi-pack.svg",
+    image: "/products/photos/fun-02.jpg",
     sprite: "maggi-pack",
     spaceAnchors: {
       desk: { x: 20, y: 68, scale: 0.8, zIndex: 5 },
@@ -693,7 +838,7 @@ export const PRODUCTS: Product[] = [
     price: 179,
     vibes: ["kawaii", "cozy"],
     vibeWeight: 4,
-    image: "/products/sheet-mask.svg",
+    image: "/products/photos/fun-03.jpg",
     sprite: "sheet-mask",
     spaceAnchors: {
       desk: { x: 68, y: 62, scale: 0.75, zIndex: 5 },
@@ -711,7 +856,7 @@ export const PRODUCTS: Product[] = [
     price: 199,
     vibes: ["kawaii", "minimalist"],
     vibeWeight: 4,
-    image: "/products/matcha-sachets.svg",
+    image: "/products/photos/fun-04.jpg",
     sprite: "matcha-sachets",
     spaceAnchors: {
       desk: { x: 26, y: 58, scale: 0.7, zIndex: 5 },
@@ -729,7 +874,7 @@ export const PRODUCTS: Product[] = [
     price: 159,
     vibes: ["neon-gamer"],
     vibeWeight: 4,
-    image: "/products/enamel-pins.svg",
+    image: "/products/photos/fun-05.jpg",
     sprite: "enamel-pins",
     spaceAnchors: {
       desk: { x: 44, y: 60, scale: 0.7, zIndex: 5 },
@@ -747,7 +892,7 @@ export const PRODUCTS: Product[] = [
     price: 289,
     vibes: ["dark-academia"],
     vibeWeight: 5,
-    image: "/products/wax-seal.svg",
+    image: "/products/photos/fun-06.jpg",
     sprite: "wax-seal",
     spaceAnchors: {
       desk: { x: 64, y: 54, scale: 0.75, zIndex: 5 },
@@ -765,7 +910,7 @@ export const PRODUCTS: Product[] = [
     price: 219,
     vibes: ["kawaii", "cozy"],
     vibeWeight: 4,
-    image: "/products/gingham-mug.svg",
+    image: "/products/photos/fun-07.jpg",
     sprite: "gingham-mug",
     spaceAnchors: {
       desk: { x: 22, y: 62, scale: 0.8, zIndex: 6 },
@@ -783,7 +928,7 @@ export const PRODUCTS: Product[] = [
     price: 199,
     vibes: ["neon-gamer", "minimalist"],
     vibeWeight: 3,
-    image: "/products/fidget-slider.svg",
+    image: "/products/photos/fun-08.jpg",
     sprite: "fidget-slider",
     spaceAnchors: {
       desk: { x: 58, y: 64, scale: 0.65, zIndex: 6 },

@@ -18,8 +18,8 @@ export function Sticker({
   ...props
 }: StickerProps) {
   const tiltClasses = {
-    left: "-rotate-2 hover:rotate-0",
-    right: "rotate-3 hover:rotate-0",
+    left: "rotate-0",
+    right: "rotate-0",
     none: "rotate-0",
   };
 
@@ -33,11 +33,11 @@ export function Sticker({
 
   return (
     <motion.div
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
+      whileHover={{ y: -1 }}
+      whileTap={{ scale: 0.98 }}
       transition={{ type: "spring", stiffness: 400, damping: 20 }}
       className={cn(
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border-theme font-display font-extrabold text-xs sticker-shadow select-none cursor-default transition-transform duration-150",
+        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--hairline)] text-xs font-semibold select-none cursor-default shadow-[var(--shadow-sm)] transition-transform duration-150",
         tiltClasses[tilt],
         colorStyles[color],
         className

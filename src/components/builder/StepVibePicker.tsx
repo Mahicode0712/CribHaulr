@@ -2,7 +2,6 @@
 
 import React from "react";
 import { Check } from "lucide-react";
-import { Sticker } from "@/components/ui/Sticker";
 import { VIBE_LIST, type VibeId } from "@/data/vibes";
 
 interface StepVibePickerProps {
@@ -25,9 +24,6 @@ export function StepVibePicker({
             Tap a card to preview how your entire box & room will transform.
           </p>
         </div>
-        <Sticker color="vibe" tilt="right">
-          🎨 STEP 2 / 5
-        </Sticker>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -41,16 +37,18 @@ export function StepVibePicker({
               data-vibe={vibe.id}
               key={vibe.id}
               onClick={() => onSelectVibe(vibe.id)}
-              className={`vibe-picker-card p-6 rounded-card border-width-theme transition-all cursor-pointer relative flex flex-col justify-between overflow-hidden group text-left ${
+              className={`vibe-picker-card p-5 rounded-[var(--radius-lg)] border transition-[transform,box-shadow] cursor-pointer relative flex flex-col justify-between overflow-hidden group text-left ${
                 isSelected
-                  ? "bg-primary text-on-primary border-line sticker-shadow -translate-y-1"
-                  : "bg-bg text-ink border-line sticker-shadow hover:-translate-y-0.5 hover:sticker-shadow"
+                  ? "bg-primary text-on-primary border-[var(--ring)] shadow-[var(--shadow-md)] -translate-y-1"
+                  : "bg-surface text-ink border-[var(--hairline)] shadow-[var(--shadow-sm)] hover:-translate-y-1"
               }`}
             >
               <div>
                 <div className="flex items-start justify-between">
-                  <span className="text-4xl p-2.5 rounded-card bg-secondary text-on-secondary border-width-theme border-line sticker-shadow">
-                    {vibe.emoji}
+                  <span className="flex h-12 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--hairline)] bg-surface px-3">
+                    <span data-vibe={vibe.id} className="h-3 w-3 rounded-full bg-primary" />
+                    <span data-vibe={vibe.id} className="h-3 w-3 rounded-full bg-secondary" />
+                    <span data-vibe={vibe.id} className="h-3 w-3 rounded-full bg-accent" />
                   </span>
 
                   {isSelected ? (

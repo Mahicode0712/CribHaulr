@@ -3,7 +3,6 @@
 import React from "react";
 import { Monitor, Bed, Home, Check } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { Sticker } from "@/components/ui/Sticker";
 import { SpaceType, BudgetTier } from "@/types";
 import { formatINR } from "@/lib/utils";
 
@@ -67,15 +66,15 @@ const BUDGET_TIERS: {
     label: "Hostel Core",
     subtitle: "The sweet spot: full aesthetic setup",
     itemCount: "4 - 5 Items",
-    badge: "🔥 Best Value",
+    badge: "Best value",
     highlight: true,
   },
   {
     tier: 1999,
-    label: "Baller Suite",
+    label: "Premium Suite",
     subtitle: "Premium lighting, plush comforts & tech gear",
     itemCount: "5 - 7 Items",
-    badge: "✨ Luxury Vibe",
+    badge: "Premium suite",
   },
 ];
 
@@ -98,9 +97,6 @@ export function StepSpaceBudget({
               Where do you spend 90% of your time in the hostel?
             </p>
           </div>
-          <Sticker color="vibe" tilt="right">
-            🎯 STEP 1 / 5
-          </Sticker>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -112,10 +108,10 @@ export function StepSpaceBudget({
               <div
                 key={item.id}
                 onClick={() => onSelectSpace(item.id)}
-                className={`p-5 rounded-card border-width-theme transition-all cursor-pointer relative flex flex-col justify-between ${
+                className={`p-5 rounded-[var(--radius-lg)] border transition-[transform,box-shadow] cursor-pointer relative flex flex-col justify-between ${
                   isSelected
-                    ? "bg-primary text-on-primary border-line sticker-shadow -translate-y-1"
-                    : "bg-surface text-ink border-line sticker-shadow hover:-translate-y-0.5 hover:sticker-shadow"
+                    ? "bg-primary text-on-primary border-[var(--ring)] shadow-[var(--shadow-md)] -translate-y-1"
+                    : "bg-surface text-ink border-[var(--hairline)] shadow-[var(--shadow-sm)] hover:-translate-y-1"
                 }`}
               >
                 <div>
@@ -192,10 +188,10 @@ export function StepSpaceBudget({
               <div
                 key={tierItem.tier}
                 onClick={() => onSelectBudget(tierItem.tier)}
-                className={`p-5 rounded-card border-width-theme transition-all cursor-pointer relative flex flex-col justify-between ${
+                className={`p-5 rounded-[var(--radius-lg)] border transition-[transform,box-shadow] cursor-pointer relative flex flex-col justify-between ${
                   isSelected
-                    ? "bg-primary text-on-primary border-line sticker-shadow -translate-y-1"
-                    : "bg-surface text-ink border-line sticker-shadow hover:-translate-y-0.5 hover:sticker-shadow"
+                    ? "bg-primary text-on-primary border-[var(--ring)] shadow-[var(--shadow-md)] -translate-y-1"
+                    : "bg-surface text-ink border-[var(--hairline)] shadow-[var(--shadow-sm)] hover:-translate-y-1"
                 }`}
               >
                 <div>

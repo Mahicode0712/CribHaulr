@@ -12,7 +12,7 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variantStyles = {
-    default: "bg-secondary text-on-secondary",
+    default: "bg-surface text-ink",
     accent: "bg-accent text-on-accent",
     success: "bg-primary text-on-primary",
     warning: "bg-accent text-on-accent",
@@ -22,7 +22,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold font-display uppercase tracking-wider border-theme sticker-shadow",
+        "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-[0.08em] border border-[var(--hairline)] shadow-[var(--shadow-sm)]",
         variantStyles[variant],
         className
       )}

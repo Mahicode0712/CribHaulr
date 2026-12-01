@@ -11,10 +11,11 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
+import { AuthProvider } from "@/context/AuthContext";
 import { HaulStoreHydration } from "@/components/HaulStoreHydration";
 import { MotionPreferences } from "@/components/MotionPreferences";
 import { GrainOverlay } from "@/components/ui/GrainOverlay";
-import { Navbar } from "@/components/layout/Navbar";
+import { PublicShell } from "@/components/PublicShell";
 import { VIBE_LIST } from "@/data/vibes";
 
 const vibeIds = JSON.stringify(VIBE_LIST.map(({ id }) => id));
@@ -93,12 +94,13 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col antialiased selection:bg-primary selection:text-on-primary">
         <ThemeProvider defaultVibe="cozy">
-          <MotionPreferences>
-            <HaulStoreHydration />
-            <GrainOverlay />
-            <Navbar />
-            <main className="flex-1 flex flex-col">{children}</main>
-          </MotionPreferences>
+          <AuthProvider>
+            <MotionPreferences>
+              <HaulStoreHydration />
+              <GrainOverlay />
+              <PublicShell>{children}</PublicShell>
+            </MotionPreferences>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

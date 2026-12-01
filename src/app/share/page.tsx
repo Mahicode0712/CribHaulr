@@ -31,12 +31,16 @@ const STORY_THEME_TOKENS = [
   "--on-secondary",
   "--on-accent",
   "--border",
-  "--shadow-color",
-  "--shadow-offset",
   "--muted",
-  "--radius-card",
-  "--radius-btn",
-  "--border-w",
+  "--hairline",
+  "--hairline-strong",
+  "--shadow-sm",
+  "--shadow-md",
+  "--shadow-lg",
+  "--radius-sm",
+  "--radius-md",
+  "--radius-lg",
+  "--radius-xl",
 ] as const;
 
 export default function SharePage() {
@@ -206,7 +210,7 @@ export default function SharePage() {
                 Personalize Your Story Card
               </h3>
               <Sticker color="vibe" tilt="right">
-                📸 FLEX CARD
+                Story card
               </Sticker>
             </div>
 
@@ -301,7 +305,7 @@ export default function SharePage() {
           {/* Roommate Mode Teaser */}
           <Card className="p-4 bg-secondary/60 border-width-theme border-line flex items-start gap-3">
             <div className="w-10 h-10 rounded-card bg-accent text-on-accent flex items-center justify-center font-bold text-lg border-width-theme border-line shrink-0">
-              👥
+              Share
             </div>
             <div className="space-y-1">
               <h4 className="font-display font-black text-sm text-ink">

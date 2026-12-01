@@ -112,13 +112,13 @@ export function calculateVibeScore(
   if (isOverBudget && finalScore < 60) {
     feedbackMessage = `Over budget by ₹${overBudgetAmount}! Swap an item to save your score.`;
   } else if (finalScore >= 90) {
-    feedbackMessage = "Certified Dorm Masterpiece 🔥 Peak hostel aesthetic achieved!";
+    feedbackMessage = "Strong room match. Your setup feels complete.";
   } else if (finalScore >= 75) {
-    feedbackMessage = "Solid Drip 🤌 Super cohesive setup with balanced essentials.";
+    feedbackMessage = "Solid balance. Your items work well together.";
   } else if (finalScore >= 50) {
-    feedbackMessage = "Getting There ✨ Add items from other categories to boost balance.";
+    feedbackMessage = "Add another category to improve the balance.";
   } else {
-    feedbackMessage = "Chaotic Neutral 😵‍💫 Most items don't match your chosen vibe.";
+    feedbackMessage = "Most items do not match your chosen vibe.";
   }
 
   return {

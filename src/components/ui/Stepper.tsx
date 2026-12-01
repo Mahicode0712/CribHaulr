@@ -50,11 +50,11 @@ export function Stepper({
                 aria-current={isCurrent ? "step" : undefined}
                 aria-label={`${isCompleted ? "Go back to" : "Step"} ${idx + 1}: ${step.label}`}
                 className={cn(
-                  "w-11 h-11 sm:w-12 sm:h-12 rounded-card flex items-center justify-center font-display font-extrabold text-xs sm:text-sm border-width-theme transition-all duration-200",
+                  "w-11 h-11 sm:w-12 sm:h-12 rounded-[var(--radius-lg)] flex items-center justify-center text-xs sm:text-sm border border-[var(--hairline)] transition-all duration-200",
                   isCurrent &&
-                    "bg-accent text-on-accent border-line sticker-shadow scale-110",
+                    "bg-primary text-on-primary border-[var(--ring)] shadow-[var(--shadow-md)]",
                   isCompleted &&
-                    "bg-accent text-on-accent border-line sticker-shadow cursor-pointer hover:scale-105",
+                    "bg-accent text-on-accent border-[var(--hairline)] shadow-[var(--shadow-sm)] cursor-pointer hover:-translate-y-0.5",
                   isUpcoming &&
                     "bg-surface text-muted border-line/40 shadow-none"
                 )}

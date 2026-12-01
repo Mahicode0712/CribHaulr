@@ -59,7 +59,6 @@ export const StoryCard = forwardRef<HTMLDivElement, StoryCardProps>(
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-btn bg-accent text-on-accent border-theme sticker-shadow flex items-center justify-center font-black text-sm">
-                📦
               </div>
               <div className="flex flex-col">
                 <span className="font-display font-black text-sm tracking-tight leading-none text-ink">
@@ -119,10 +118,10 @@ export const StoryCard = forwardRef<HTMLDivElement, StoryCardProps>(
             </div>
             <span className="text-[10px] font-bold text-ink block mt-1 line-clamp-1">
               {vibeScore >= 90
-                ? "Certified Dorm Masterpiece 🔥"
+                ? "A complete room"
                 : vibeScore >= 75
-                ? "Solid Drip 🤌 Super Cohesive"
-                : "Getting There ✨ Nice Setup"}
+                ? "Balanced and cohesive"
+                : "A strong start"}
             </span>
           </div>
         </div>

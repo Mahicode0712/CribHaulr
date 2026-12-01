@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { PRODUCTS } from "../data/products.ts";
 import { generateStarterBox } from "../lib/starterBox.ts";
 
@@ -35,4 +36,26 @@ test("the ₹499 Neon Gamer desk starter includes an affordable multi-item haul"
 
   assert.ok(items.length >= 3);
   assert.ok(items.reduce((sum, item) => sum + item.price, 0) <= 499);
+});
+
+test("the decor category includes items for every supported vibe", () => {
+  const decorProducts = PRODUCTS.filter((item) => item.category === "decor");
+
+  assert.ok(decorProducts.length >= 18);
+  for (const vibe of vibes) {
+    assert.ok(
+      decorProducts.some((item) => item.vibes.includes(vibe)),
+      `No decor item is available for ${vibe}`
+    );
+  }
+});
+
+test("every catalog product has a bundled photo", () => {
+  for (const product of PRODUCTS) {
+    assert.match(product.image, /^\/products\/photos\/[a-z]{3}-\d{2}\.jpg$/);
+    assert.ok(
+      existsSync(new URL(`../../public${product.image}`, import.meta.url)),
+      `Missing photo for ${product.name}`
+    );
+  }
 });

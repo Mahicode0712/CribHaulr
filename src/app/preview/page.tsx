@@ -103,7 +103,6 @@ export default function PreviewPage() {
                       : "bg-secondary border-line/30 hover:border-line"
                   }`}
                 >
-                  <span>{v.emoji}</span>
                   <span>{v.name.split("/")[0].trim()}</span>
                 </button>
               ))}
@@ -128,7 +127,7 @@ export default function PreviewPage() {
                 </div>
               </div>
               <Sticker color="vibe" tilt="right">
-                ✨ {items.length} ITEMS
+                {items.length} items
               </Sticker>
             </div>
 

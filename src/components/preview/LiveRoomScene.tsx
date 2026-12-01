@@ -1,14 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Layers, Box as BoxIcon, Eye, Sparkles, RefreshCw, Maximize2 } from "lucide-react";
+import { AnimatePresence } from "framer-motion";
+import { Box as BoxIcon, Eye } from "lucide-react";
 import { SceneBackground } from "./SceneBackground";
 import { ProductSprite } from "./ProductSprite";
 import { AnimatedBox } from "./AnimatedBox";
-import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
-import { Sticker } from "@/components/ui/Sticker";
 import { Product, SpaceType } from "@/types";
 import { VibeId, VIBES } from "@/data/vibes";
 import { formatINR } from "@/lib/utils";
@@ -38,14 +35,14 @@ export function LiveRoomScene({
   return (
     <div className="w-full space-y-4">
       {/* Top Scene Toolbar Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border-width-theme border-line rounded-card p-2.5 sm:p-3 sticker-shadow">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-surface p-2.5 sm:p-3 shadow-[var(--shadow-sm)]">
         {/* View Mode Toggle */}
-        <div className="flex items-center gap-1.5 bg-secondary p-1 rounded-btn border-width-theme border-line/30">
+        <div className="flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--ink)_5%,var(--surface))] p-1">
           <button
             onClick={() => setViewMode("scene")}
-            className={`px-3 py-1.5 rounded-btn font-display font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               viewMode === "scene"
-                ? "bg-accent text-on-accent border-width-theme border-line sticker-shadow"
+                ? "bg-primary text-on-primary shadow-[var(--shadow-sm)]"
                 : "text-muted hover:text-ink"
             }`}
           >
@@ -55,9 +52,9 @@ export function LiveRoomScene({
 
           <button
             onClick={() => setViewMode("box")}
-            className={`px-3 py-1.5 rounded-btn font-display font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               viewMode === "box"
-                ? "bg-accent text-on-accent border-width-theme border-line sticker-shadow"
+                ? "bg-primary text-on-primary shadow-[var(--shadow-sm)]"
                 : "text-muted hover:text-ink"
             }`}
           >
@@ -97,7 +94,7 @@ export function LiveRoomScene({
       </div>
 
       {/* Main Interactive Stage */}
-      <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[550px] bg-secondary border-width-theme border-line rounded-card overflow-hidden sticker-shadow">
+      <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[550px] overflow-hidden rounded-[var(--radius-xl)] border border-[var(--hairline)] bg-secondary shadow-[var(--shadow-lg)]">
         {viewMode === "scene" ? (
           <>
             {/* Layer 1: Background SVG Scene */}
@@ -120,9 +117,8 @@ export function LiveRoomScene({
             {/* Empty State Overlay */}
             {items.length === 0 && (
               <div className="theme-scrim-subtle absolute inset-0 flex flex-col items-center justify-center p-6 backdrop-blur-xs text-center z-20">
-                <div className="p-4 rounded-card bg-surface border-width-theme border-line sticker-shadow max-w-sm space-y-2">
-                  <span className="text-3xl">🪑</span>
-                  <h4 className="font-display font-black text-sm text-ink">
+                <div className="p-5 rounded-[var(--radius-lg)] bg-surface border border-[var(--hairline)] shadow-[var(--shadow-md)] max-w-sm space-y-2">
+                  <h4 className="font-display font-semibold text-sm text-ink">
                     Your {space.toUpperCase()} is bare!
                   </h4>
                   <p className="text-xs text-muted">
@@ -134,15 +130,15 @@ export function LiveRoomScene({
 
             {/* Bottom-left Space Watermark Sticker */}
             <div className="absolute bottom-3 left-3 z-30">
-              <Sticker color="vibe" tilt="left">
-                {currentVibeInfo.emoji} {space.toUpperCase()} SETUP
-              </Sticker>
+              <span className="rounded-full border border-[var(--hairline)] bg-surface/95 px-3 py-1.5 text-xs font-semibold shadow-[var(--shadow-sm)]">
+                {currentVibeInfo.name} · {space}
+              </span>
             </div>
 
             {/* Bottom-right Price Tag */}
-            <div className="absolute bottom-3 right-3 z-30 bg-surface border-width-theme border-line px-3 py-1 rounded-btn sticker-shadow flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-muted">HAUL TOTAL:</span>
-              <span className="text-xs font-black font-display text-ink">
+            <div className="absolute bottom-3 right-3 z-30 bg-surface border border-[var(--hairline)] px-3 py-1.5 rounded-full shadow-[var(--shadow-sm)] flex items-center gap-1.5">
+              <span className="text-[10px] text-muted">Box total</span>
+              <span className="text-xs font-semibold tabular-nums text-ink">
                 {formatINR(totalPrice)}
               </span>
             </div>

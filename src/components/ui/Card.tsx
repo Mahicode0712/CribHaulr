@@ -16,9 +16,9 @@ export function Card({
   return (
     <div
       className={cn(
-        "bg-surface border-theme rounded-card p-5 sticker-shadow transition-all duration-200",
-        hoverEffect && "hover:-translate-x-0.5 hover:-translate-y-0.5",
-        glow && "ring-2 ring-primary sticker-shadow",
+        "bg-surface border border-[var(--hairline)] rounded-[var(--radius-lg)] p-5 shadow-[var(--shadow-md)] transition-[transform,box-shadow] duration-220",
+        hoverEffect && "hover:-translate-y-0.5 hover:shadow-[var(--shadow-lg)]",
+        glow && "ring-2 ring-[var(--ring)] shadow-[var(--shadow-md)]",
         className
       )}
       {...props}

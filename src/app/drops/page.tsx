@@ -1,59 +1,48 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Clock,
-  ArrowRight,
-  Bell,
-  Check,
-} from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Sticker } from "@/components/ui/Sticker";
-import { ProductImage } from "@/components/ui/ProductImage";
+import { ArrowRight, Bell, Check } from "lucide-react";
+import { api, type SeasonalDrop } from "@/lib/api";
 import { useHaulStore } from "@/lib/store";
 import { useTheme } from "@/context/ThemeContext";
-import { api, SeasonalDrop } from "@/lib/api";
 import { formatINR } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
+import { ProductImage } from "@/components/ui/ProductImage";
+import { Badge } from "@/components/ui/Badge";
 
-// Countdown Timer Component
-function CountdownTimer({ targetIso }: { targetIso: string }) {
-  const [timeLeft, setTimeLeft] = useState<{
-    hours: number;
-    minutes: number;
-    seconds: number;
-  }>({ hours: 0, minutes: 0, seconds: 0 });
+function Countdown({ target }: { target: string }) {
+  const [left, setLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
-    const updateCountdown = () => {
-      const diff = new Date(targetIso).getTime() - Date.now();
-      if (diff <= 0) {
-        setTimeLeft({ hours: 0, minutes: 0, seconds: 0 });
-        return;
-      }
-      const hours = Math.floor(diff / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-      setTimeLeft({ hours, minutes, seconds });
+    const update = () => {
+      const delta = Math.max(0, new Date(target).getTime() - Date.now());
+      setLeft({
+        days: Math.floor(delta / 86400000),
+        hours: Math.floor((delta / 3600000) % 24),
+        minutes: Math.floor((delta / 60000) % 60),
+        seconds: Math.floor((delta / 1000) % 60),
+      });
     };
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [target]);
 
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-    return () => clearInterval(interval);
-  }, [targetIso]);
-
-  const pad = (num: number) => String(num).padStart(2, "0");
-
+  const pad = (value: number) => String(value).padStart(2, "0");
   return (
-    <div className="flex items-center gap-1.5 font-body font-black text-sm text-ink bg-surface border-width-theme border-line px-3 py-1.5 rounded-btn sticker-shadow">
-      <Clock className="w-4 h-4 text-accent shrink-0" />
-      <span>{pad(timeLeft.hours)}h</span>
-      <span>:</span>
-      <span>{pad(timeLeft.minutes)}m</span>
-      <span>:</span>
-      <span>{pad(timeLeft.seconds)}s</span>
+    <div className="flex items-center gap-2 tabular-nums" aria-label="Drop countdown">
+      {[
+        ["D", left.days],
+        ["H", left.hours],
+        ["M", left.minutes],
+        ["S", left.seconds],
+      ].map(([label, value]) => (
+        <div key={String(label)} className="min-w-14 text-center">
+          <p className="text-2xl font-semibold sm:text-3xl">{pad(Number(value))}</p>
+          <p className="mt-1 text-[10px] uppercase tracking-[0.08em] text-muted">{label}</p>
+        </div>
+      ))}
     </div>
   );
 }
@@ -61,239 +50,144 @@ function CountdownTimer({ targetIso }: { targetIso: string }) {
 export default function DropsPage() {
   const router = useRouter();
   const { setVibe } = useTheme();
-  const {
-    clearBox,
-    addItem,
-    setBudgetTier,
-    setBuilderStep,
-  } = useHaulStore();
-
+  const store = useHaulStore();
   const [drops, setDrops] = useState<SeasonalDrop[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
-  const [notifiedDrops, setNotifiedDrops] = useState<Record<string, boolean>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notified, setNotified] = useState<Record<string, boolean>>({});
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
     let active = true;
-    api.drops
-      .list()
-      .then((data) => {
-        if (active) setDrops(data);
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setLoadError(
-            cause instanceof Error
-              ? cause.message
-              : "Seasonal drops could not be loaded."
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
+    api.drops.list()
+      .then((data) => active && setDrops(data))
+      .catch((cause) => active && setError(cause instanceof Error ? cause.message : "Drops could not be loaded"))
+      .finally(() => active && setLoading(false));
+    return () => { active = false; };
+  }, []);
 
-    return () => {
-      active = false;
-    };
-  }, [reloadToken]);
-
-  const handleClaimDrop = (drop: SeasonalDrop) => {
-    clearBox();
-    drop.featuredItems.forEach((item) => addItem(item));
-    setBudgetTier(drop.price);
+  const claim = (drop: SeasonalDrop) => {
+    store.clearBox();
+    drop.featuredItems.forEach((item) => store.addItem(item));
+    store.setBudgetTier(drop.price);
     setVibe(drop.vibe);
-    setBuilderStep(3);
+    store.setBuilderStep(3);
     router.push("/builder");
   };
 
-  const handleToggleNotify = (dropId: string) => {
-    setNotifiedDrops((prev) => ({
-      ...prev,
-      [dropId]: !prev[dropId],
-    }));
-  };
+  const liveDrop = drops.find((drop) => drop.status === "live");
 
   return (
-    <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-10 pb-32">
-      {/* Ticker Tape */}
-      <div className="w-full bg-primary text-on-primary border-width-theme border-line rounded-card py-2 px-4 sticker-shadow overflow-hidden">
-        <div className="flex items-center justify-between gap-4 text-xs font-body font-black uppercase tracking-wider overflow-x-auto whitespace-nowrap scrollbar-none">
-          <span>⚡ LIMITED CAMPUS BATCH #04</span>
-          <span>•</span>
-          <span>🔥 FRESHERS&apos; RESTOCK LIVE</span>
-          <span>•</span>
-          <span>🚀 CAMPUS DELIVERY PREVIEW</span>
-          <span>•</span>
-          <span>📦 FREE STICKER SHEET WITH EVERY DROP</span>
-        </div>
-      </div>
+    <div className="pb-16">
+      <header className="mx-auto max-w-[1536px] px-5 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Seasonal drops</p>
+        <h1 className="max-w-5xl font-display text-[clamp(3.5rem,9vw,7.5rem)] leading-[0.9]">The room, for right now.</h1>
+      </header>
 
-      {/* Hero Banner */}
-      <div className="space-y-4 text-center max-w-3xl mx-auto">
-        <div className="flex items-center justify-center gap-2">
-          <Sticker color="vibe" tilt="left">
-            🔥 CURATED THEME DROPS
-          </Sticker>
-          <Badge variant="accent">Limited Run</Badge>
+      {loading ? (
+        <div className="mx-auto max-w-[1536px] px-5 sm:px-6 lg:px-8">
+          <div className="aspect-[16/9] animate-pulse rounded-[var(--radius-xl)] bg-[color-mix(in_srgb,var(--ink)_6%,var(--surface))]" />
         </div>
-
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black font-display text-ink tracking-tight leading-tight">
-          Seasonal Hostel Drops
-        </h1>
-
-        <p className="text-sm sm:text-base text-muted font-medium max-w-xl mx-auto">
-          Ultra-specific survival bundles engineered for exam weeks, freshers&apos; orientation, and North Indian winters. Locked prices, zero fluff.
-        </p>
-      </div>
-
-      {/* Drops Grid */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-96 rounded-card border-width-theme border-line/30 bg-secondary animate-pulse"
-            />
-          ))}
+      ) : error ? (
+        <div role="alert" className="mx-auto max-w-md rounded-[var(--radius-xl)] border border-[var(--hairline)] p-8 text-center">
+          <p className="text-sm text-muted">{error}</p>
         </div>
-      ) : loadError ? (
-        <div className="rounded-card border-width-theme border-line bg-surface p-8 text-center sticker-shadow">
-          <p role="alert" className="font-bold text-ink">
-            {loadError}
-          </p>
-          <Button
-            variant="primary"
-            className="mt-4"
-            onClick={() => {
-              setIsLoading(true);
-              setLoadError(null);
-              setReloadToken((token) => token + 1);
-            }}
-          >
-            Try again
-          </Button>
+      ) : liveDrop ? (
+        <section className="mx-auto max-w-[1536px] px-5 sm:px-6 lg:px-8">
+          <div className="grid overflow-hidden rounded-[var(--radius-xl)] border border-[var(--hairline)] bg-[var(--deep)] text-[var(--on-secondary)] lg:grid-cols-[1fr_0.72fr]">
+            <div className="flex flex-col justify-between p-6 sm:p-10 lg:min-h-[520px]">
+              <div>
+                <Badge variant="accent">{liveDrop.badge}</Badge>
+                <p className="mt-8 text-xs uppercase tracking-[0.08em] opacity-75">{liveDrop.subtitle}</p>
+                <h2 className="mt-3 max-w-xl font-display text-[clamp(2.5rem,6vw,5.25rem)] leading-[0.95]">{liveDrop.title}</h2>
+                <p className="mt-5 max-w-lg text-sm leading-7 opacity-75">{liveDrop.tagline}</p>
+              </div>
+              <div className="mt-10">
+                <p className="mb-4 text-xs uppercase tracking-[0.08em] opacity-75">Live in</p>
+                <Countdown target={liveDrop.countdownTarget} />
+                <Button className="mt-8" size="lg" onClick={() => claim(liveDrop)}>
+                  Claim the drop · {formatINR(liveDrop.price)}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 bg-[var(--surface)] p-3 sm:grid-cols-3 lg:grid-cols-2">
+              {liveDrop.featuredItems.map((item) => (
+                <div key={item.id} className="aspect-[4/5] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)]">
+                  <ProductImage category={item.category} name={item.name} image={item.image} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="mx-auto max-w-[1536px] px-5 py-16 sm:px-6 lg:px-8">
+        <div className="mb-7 flex items-end justify-between">
+          <h2 className="font-display text-[var(--type-section)]">This run</h2>
+          <p className="text-xs text-muted tabular-nums">{drops.length} drops</p>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
           {drops.map((drop) => {
-            const isLive = drop.status === "live";
-            const isNotified = notifiedDrops[drop.id];
-
+            const live = drop.status === "live";
+            const isNotified = notified[drop.id];
             return (
-              <Card
-                key={drop.id}
-                hoverEffect
-                className="flex flex-col justify-between p-6 space-y-6 relative overflow-hidden"
-              >
-                {/* Header: Badge & Countdown */}
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-btn bg-accent text-on-accent border-width-theme border-line sticker-shadow">
-                      {drop.badge}
-                    </span>
-
-                    {isLive ? (
-                      <CountdownTimer targetIso={drop.countdownTarget} />
+              <article key={drop.id} className="w-[82vw] max-w-sm shrink-0 sm:w-auto sm:max-w-none">
+                <div className="grid aspect-[4/3] grid-cols-3 gap-1 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--hairline)] bg-[var(--surface)] p-2">
+                  {drop.featuredItems.slice(0, 3).map((item) => (
+                    <div key={item.id} className="overflow-hidden rounded-[var(--radius-md)]">
+                      <ProductImage category={item.category} name={item.name} image={item.image} />
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-muted">{drop.subtitle}</p>
+                    {live ? <Badge>Live</Badge> : <Badge variant="outline">Soon</Badge>}
+                  </div>
+                  <h3 className="mt-3 font-display text-2xl">{drop.title}</h3>
+                  <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted">{drop.tagline}</p>
+                  <div className="mt-5 flex items-center justify-between">
+                    <span className="text-lg font-semibold tabular-nums">{formatINR(drop.price)}</span>
+                    {live ? (
+                      <Button variant="secondary" size="sm" onClick={() => claim(drop)}>Claim <ArrowRight className="ml-2 h-4 w-4" /></Button>
                     ) : (
-                      <Badge variant="warning">Drops in 7d</Badge>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setNotified((current) => ({ ...current, [drop.id]: !current[drop.id] }))}
+                      >
+                        {isNotified ? <><Check className="mr-2 h-4 w-4" />Set</> : <><Bell className="mr-2 h-4 w-4" />Notify</>}
+                      </Button>
                     )}
                   </div>
-
-                  <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-muted block">
-                      {drop.subtitle}
-                    </span>
-                    <h2 className="text-2xl font-black font-display text-ink leading-tight mt-0.5">
-                      {drop.title}
-                    </h2>
-                  </div>
-
-                  <p className="text-xs text-muted leading-relaxed">
-                    {drop.tagline}
-                  </p>
                 </div>
-
-                {/* Featured Products Included Preview */}
-                <div className="space-y-2.5 bg-secondary/60 rounded-card p-3 border-width-theme border-line">
-                  <div className="flex items-center justify-between text-[11px] font-bold font-display">
-                    <span>What&apos;s Packed Inside:</span>
-                    <span className="text-ink">
-                      {drop.itemCount} Full-Sized Essentials
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-5 gap-1.5 pt-1">
-                    {drop.featuredItems.map((item) => (
-                      <div
-                        key={item.id}
-                        title={`${item.name} (${formatINR(item.price)})`}
-                        className="aspect-square rounded-btn border-width-theme border-line bg-surface overflow-hidden shadow-xs"
-                      >
-                        <ProductImage
-                          category={item.category}
-                          name={item.name}
-                          sprite={item.sprite}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Pricing & Claim Button */}
-                <div className="pt-2 border-t border-line/20 space-y-3">
-                  <div className="flex items-baseline justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold text-muted block">
-                        DROP BUNDLE PRICE
-                      </span>
-                      <span className="theme-price text-3xl font-black font-display">
-                        {formatINR(drop.price)}
-                      </span>
-                    </div>
-
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-btn bg-accent text-on-accent border-width-theme border-line">
-                      #{drop.vibe}
-                    </span>
-                  </div>
-
-                  {isLive ? (
-                    <Button
-                      size="lg"
-                      variant="primary"
-                      onClick={() => handleClaimDrop(drop)}
-                      className="w-full gap-2 font-black justify-center sticker-shadow"
-                    >
-                      <span>Claim This Haul Box</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  ) : (
-                    <Button
-                      size="lg"
-                      variant="outline"
-                      onClick={() => handleToggleNotify(drop.id)}
-                      className="w-full gap-2 font-bold justify-center"
-                    >
-                      {isNotified ? (
-                        <>
-                          <Check className="w-4 h-4 text-primary" />
-                          <span>Notification Set!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Bell className="w-4 h-4" />
-                          <span>Notify Me on Drop</span>
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </div>
-              </Card>
+              </article>
             );
           })}
         </div>
-      )}
+      </section>
+
+      <section className="mx-auto max-w-[1536px] px-5 sm:px-6 lg:px-8">
+        <div className="grid gap-6 rounded-[var(--radius-xl)] border border-[var(--hairline)] p-6 sm:p-10 md:grid-cols-[1fr_0.8fr] md:items-end">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Next drop</p>
+            <h2 className="mt-3 font-display text-[clamp(2.25rem,5vw,4rem)] leading-[1]">Get the first look.</h2>
+          </div>
+          <form className="flex gap-2" onSubmit={(event) => event.preventDefault()}>
+            <label className="sr-only" htmlFor="drop-email">Email address</label>
+            <input
+              id="drop-email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="Email address"
+              className="h-12 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--hairline)] bg-surface px-3.5 text-sm outline-none"
+            />
+            <Button type="submit">Notify me</Button>
+          </form>
+        </div>
+      </section>
     </div>
   );
 }

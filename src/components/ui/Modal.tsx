@@ -106,13 +106,13 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: "spring", stiffness: 350, damping: 25 }}
             className={cn(
-              "relative w-full max-w-lg bg-surface border-width-theme border-line rounded-card p-6 sm:p-8 sticker-shadow z-10 my-auto",
+              "relative w-full max-w-lg bg-surface border border-[var(--hairline)] rounded-[var(--radius-xl)] p-6 sm:p-8 shadow-[var(--shadow-lg)] z-10 my-auto",
               className
             )}
           >
             <button
               onClick={onClose}
-              className="absolute top-5 right-5 w-11 h-11 flex items-center justify-center rounded-btn border-width-theme border-line bg-secondary hover:bg-accent hover:text-on-accent transition-colors sticker-shadow active:translate-x-0.5 active:translate-y-0.5"
+              className="absolute top-5 right-5 w-11 h-11 flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--hairline)] bg-surface hover:bg-secondary hover:text-on-secondary transition-colors shadow-[var(--shadow-sm)] active:scale-98"
               aria-label="Close dialog"
             >
               <X className="w-4 h-4" />

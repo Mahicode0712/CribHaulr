@@ -88,6 +88,9 @@ export const useHaulStore = create<HaulState>()(
         // Prevent duplicate items
         if (items.some((i) => i.id === item.id)) return;
         set({ items: [...items, item] });
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          navigator.vibrate(10);
+        }
       },
 
       removeItem: (itemId: string) => {

@@ -80,7 +80,7 @@ export function StepStarterBox({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-card bg-accent text-on-accent flex items-center justify-center font-bold text-lg border-width-theme border-line">
-            📦
+            Box
           </div>
           <div>
             <span className="text-[10px] font-black uppercase tracking-wider text-muted block">
@@ -113,7 +113,7 @@ export function StepStarterBox({
 
         <Card className="p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-card bg-accent text-on-accent flex items-center justify-center font-bold text-lg border-width-theme border-line">
-            ✨
+            Score
           </div>
           <div>
             <span className="text-[10px] font-black uppercase tracking-wider text-muted block">
@@ -136,7 +136,6 @@ export function StepStarterBox({
           role="alert"
           className="flex items-start gap-2 rounded-card border-width-theme border-primary/40 bg-primary/10 p-3 text-xs font-semibold text-ink"
         >
-          <span aria-hidden="true">⚠️</span>
           <span>
             This haul is {formatINR(totalPrice - budgetTier)} over budget. Swap an item before checkout.
           </span>
@@ -159,7 +158,7 @@ export function StepStarterBox({
       {isGenerating ? (
         <div className="py-20 text-center space-y-4">
           <div className="w-16 h-16 rounded-card bg-accent text-on-accent border-width-theme border-line mx-auto flex items-center justify-center text-3xl animate-bounce sticker-shadow">
-            📦
+            Box
           </div>
           <h3 className="text-xl font-bold font-display text-ink">
             Curating your hostel haul...
@@ -170,7 +169,7 @@ export function StepStarterBox({
         </div>
       ) : items.length === 0 ? (
         <div className="space-y-3 rounded-card border-width-theme border-dashed border-line/50 p-8 text-center">
-          <span className="text-4xl" aria-hidden="true">📦</span>
+          <span className="text-sm font-semibold">Empty</span>
           <h3 className="font-display font-bold text-lg text-ink">
             No starter items fit this setup yet
           </h3>
@@ -189,6 +188,7 @@ export function StepStarterBox({
                 <ProductImage
                   category={item.category}
                   name={item.name}
+                  image={item.image}
                   sprite={item.sprite}
                 />
                 <span className="absolute top-2 left-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-surface border-width-theme border-line">
